@@ -415,8 +415,8 @@ export const Motes: React.FC<{n?: number; area?: number[]; color?: string; size?
   const base = useMemo(() => Array.from({length: n}, () => [r() - 0.5, r(), r() - 0.5, r() * 6.28]), [n]);
   return (
     <group>
-      {base.map(([x, y, z, ph], i) => (
-        <mesh key={i} position={[x * area[0], (y * area[1] + frame * 0.004) % area[1], z * area[2] + z + Math.sin(frame / 40 + ph) * 0.2]}>
+      {base.map(([x, y, rz, ph], i) => (
+        <mesh key={i} position={[x * area[0], (y * area[1] + frame * 0.004) % area[1], rz * area[2] + z + Math.sin(frame / 40 + ph) * 0.2]}>
           <sphereGeometry args={[size, 6, 6]} />
           <meshBasicMaterial color={color} toneMapped={false} />
         </mesh>

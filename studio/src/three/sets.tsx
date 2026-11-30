@@ -58,7 +58,7 @@ export const Valley: React.FC<{mood?: Mood; children?: React.ReactNode; river?: 
       {wheat && <Wheat mood={mood} />}
       {city > 0 && <City rise={city} night={mood === 'night'} />}
       {fires > 0 && <Fires count={fires} />}
-      <Motes area={[12, 5, 8]} z={-1} n={90} size={0.035} color={mood === 'night' ? '#ffd08a' : mood === 'blood' ? '#ffb070' : '#fff4c8'} seed={9} />
+      <Motes area={[12, 5, 6]} z={-5} n={90} size={0.035} color={mood === 'night' ? '#ffd08a' : mood === 'blood' ? '#ffb070' : '#fff4c8'} seed={9} />
       {children}
     </>
   );
@@ -247,7 +247,7 @@ export const Study: React.FC<{expr?: 'smirk' | 'neutral' | 'worried' | 'smile' |
 export const DataSpace: React.FC<{children?: React.ReactNode; tint?: string}> = ({children, tint = '#1c0c16'}) => (
   <>
     <color attach="background" args={[tint]} />
-    <Stars n={700} radius={50} size={0.14} />
+    <Stars n={420} radius={50} size={0.14} />
     <Glow position={[-6, 5, -20]} size={26} color="#8a3a2a" opacity={0.22} />
     <Glow position={[7, -4, -22]} size={24} color="#6a2a4a" opacity={0.2} />
     <Motes area={[10, 8, 6]} z={-3} color={P.cyan} n={50} size={0.02} />

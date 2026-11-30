@@ -1,0 +1,17 @@
+factor                                  reference       ours  score
+Hook: first cut timing                       5.4s       4.6s   8.7
+Hook: first-frame saturation                 0.50       0.57   8.5
+Shot length (mean)                          3.40s      3.58s   9.3
+Cuts per minute                              17.3       16.2   9.1
+Camera motion: slow drift share               77%        77%   9.8
+Camera motion: fast moves share              2.5%       3.4%   8.9
+Saturation (avg)                             0.66       0.64   9.5
+Brightness (avg)                             0.41       0.42   9.8
+Warm-color share                              69%        74%   8.7
+Whole screen used (non-black area)            67%        64%   8.9
+Visual detail / busyness                    0.038      0.043   7.9
+Sound hits per minute (booms/thuds)          34.0       33.5   9.9
+Loudness (integrated LUFS)                  -14.4      -14.5   9.8
+Music bed under voice (p50-p5 dB)             8.2        4.8   6.6
+
+SFX hits/min (ours): 57.8; distinct sound types: 15
