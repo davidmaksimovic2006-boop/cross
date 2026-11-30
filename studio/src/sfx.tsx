@@ -136,7 +136,7 @@ export const events = (): Ev[] => {
 
 export const SFX: React.FC = () => (
   <>
-    <Audio src={staticFile('sfx/music.wav')} volume={0.075} />
+    <Audio src={staticFile('sfx/music.wav')} volume={0.085} />
     {events().map(([name, sec, vol, len], i) => {
       const from = Math.max(0, Math.round(sec * FPS));
       const dur = len ? Math.round(len * FPS) : Math.min(Math.round(3 * FPS), Math.round(VOICE_SEC * FPS) - from);

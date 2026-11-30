@@ -1,5 +1,8 @@
 """Measure a render against the reference on the agreed factors and print 1-10 scores.
 
+Visual metrics use the top 690 px only: the reference has burned-in word-by-word captions
+around y=740-800 that would otherwise count as motion/detail; ours is captionless by request.
+
 usage: python score.py ref.mp4 ours.mp4 sfx_events.json
 """
 import sys, json, subprocess, colorsys, numpy as np
@@ -7,14 +10,14 @@ import sys, json, subprocess, colorsys, numpy as np
 ref, ours, sfx_path = sys.argv[1:4]
 
 
-def frames(path, fps=6, w=96, h=171):
-    raw = subprocess.run(['ffmpeg', '-v', 'error', '-i', path, '-vf', f'fps={fps},scale={w}:{h}', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'],
+def frames(path, fps=6, w=96, h=115):
+    raw = subprocess.run(['ffmpeg', '-v', 'error', '-i', path, '-vf', f'crop=576:690:0:0,fps={fps},scale={w}:{h}', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'],
                          capture_output=True, check=True).stdout
     return np.frombuffer(raw, np.uint8).reshape(-1, h, w, 3).astype(np.float32) / 255
 
 
 def scene_scores(path):
-    out = subprocess.run(['ffmpeg', '-v', 'error', '-i', path, '-vf', "select='gte(scene,0)',metadata=print:file=-", '-an', '-f', 'null', '-'],
+    out = subprocess.run(['ffmpeg', '-v', 'error', '-i', path, '-vf', "crop=576:690:0:0,select='gte(scene,0)',metadata=print:file=-", '-an', '-f', 'null', '-'],
                          capture_output=True, text=True).stdout
     t, s = [], []
     for line in out.splitlines():
@@ -59,7 +62,8 @@ def measure(path):
         if low[i] - low[i - k:i].mean() > 9 and i - last > int(0.35 * sr / hop):
             hits.append(i); last = i
     hits_min = len(hits) / (len(a) / sr) * 60
-    return dict(hits_min=hits_min, dur=t[-1], first_cut=cuts[0] if cuts else t[-1], shot_mean=L.mean(), shot_median=float(np.median(L)), cuts_min=len(cuts) / t[-1] * 60,
+    lufs = float(subprocess.run(['ffmpeg', '-hide_banner', '-i', path, '-af', 'ebur128=framelog=quiet', '-f', 'null', '-'], capture_output=True, text=True).stderr.split('I:')[-1].split('LUFS')[0])
+    return dict(lufs=lufs, hits_min=hits_min, dur=t[-1], first_cut=cuts[0] if cuts else t[-1], shot_mean=L.mean(), shot_median=float(np.median(L)), cuts_min=len(cuts) / t[-1] * 60,
                 sat=sat, val=val, warm=warm, filled=filled, detail=detail, still=motion[0], moving=motion[1], fast=motion[2],
                 bed_gap_db=db[1] - db[0], first_sat=np.array([colorsys.rgb_to_hsv(*p)[1] for p in F[0, ::3, ::3].reshape(-1, 3)]).mean())
 
@@ -93,6 +97,7 @@ rows = [
     ('Whole screen used (non-black area)', f"{R['filled']:.0%}", f"{O['filled']:.0%}", closeness(R['filled'], O['filled'], 0.03)),
     ('Visual detail / busyness', f"{R['detail']:.3f}", f"{O['detail']:.3f}", closeness(R['detail'], O['detail'], R['detail'] * 0.07)),
     ('Sound hits per minute (booms/thuds)', f"{R['hits_min']:.1f}", f"{O['hits_min']:.1f}", closeness(R['hits_min'], O['hits_min'], max(1.0, R['hits_min'] * 0.1))),
+    ('Loudness (integrated LUFS)', f"{R['lufs']:.1f}", f"{O['lufs']:.1f}", closeness(R['lufs'], O['lufs'], 0.5)),
     ('Music bed under voice (p50-p5 dB)', f"{R['bed_gap_db']:.1f}", f"{O['bed_gap_db']:.1f}", closeness(R['bed_gap_db'], O['bed_gap_db'], 1.0)),
 ]
 print(f"{'factor':38s} {'reference':>10s} {'ours':>10s}  score")

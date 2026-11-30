@@ -10,11 +10,12 @@ const clamp = {extrapolateLeft: 'clamp' as const, extrapolateRight: 'clamp' as c
 export const Verse: React.FC<{at: number; refText: string; text: string; top?: number; width?: number; out?: number}> = ({
   at, refText, text, top = 110, width = 470, out,
 }) => {
-  const f = useCurrentFrame() - at;
+  const frame = useCurrentFrame();
+  const f = frame - at;
   if (f < 0) return null;
   const open = interpolate(f, [0, 14], [0.08, 1], {...clamp, easing: Easing.bezier(0.3, 0, 0.2, 1)});
   const txt = interpolate(f, [10, 22], [0, 1], clamp);
-  const fade = out !== undefined ? interpolate(useCurrentFrame(), [out - 6, out], [1, 0], clamp) : 1;
+  const fade = out !== undefined ? interpolate(frame, [out - 6, out], [1, 0], clamp) : 1;
   const y = interpolate(f, [0, 14], [18, 0], clamp);
   return (
     <AbsoluteFill style={{alignItems: 'center', opacity: fade}}>

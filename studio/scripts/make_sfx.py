@@ -110,7 +110,18 @@ while start < dur:
         fr = note(m)
         pad[seg] += (np.sin(2 * np.pi * fr * s) + 0.3 * np.sin(2 * np.pi * fr * 2.003 * s) + 0.15 * np.sin(2 * np.pi * fr * 0.5 * s)) * e / (1 + k * 0.3)
     start += bar; i += 1
-pad = lp(pad, 1800)
+pad = lp(pad, 1100)
+# sustained bass drone on the chord root (fills the low end under the voice, like the reference bed)
+bass = np.zeros(len(tt)); i = 0; start = 0.0
+while start < dur:
+    chords = major if start >= lift else minor
+    root = chords[i % 4][0] - 12
+    seg = (tt >= start) & (tt < start + bar + 0.6)
+    s = tt[seg] - start
+    e = np.clip(s / 0.5, 0, 1) * np.clip((bar + 0.6 - s) / 0.6, 0, 1)
+    fr = note(root)
+    bass[seg] += (np.sin(2 * np.pi * fr * s) + 0.5 * np.sin(2 * np.pi * fr * 2 * s)) * e
+    start += bar; i += 1
 # soft pulse (low heartbeat-like) under the mystery part, light pluck arpeggio after the lift
 pulse = np.zeros(len(tt))
 for b in np.arange(0, lift, 1.0):
@@ -119,7 +130,7 @@ arp = np.zeros(len(tt)); k = 0
 for b in np.arange(lift, dur, 0.5):
     ch = major[int((b - lift) // bar) % 4]; m = ch[k % len(ch)] + 12; k += 1
     s = np.clip(tt - b, 0, None); arp += np.sin(2 * np.pi * note(m) * s) * np.exp(-s * 5) * (tt >= b) * 0.35
-mus = pad * 0.6 + pulse * 0.5 + arp
+mus = pad * 0.35 + bass * 1.0 + arp * 0.6
 mus *= np.clip(tt / 1.5, 0, 1) * np.clip((dur - tt) / 0.4, 0, 1)
 save('music', mus, 12)
 print('ok')

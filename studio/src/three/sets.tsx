@@ -58,6 +58,7 @@ export const Valley: React.FC<{mood?: Mood; children?: React.ReactNode; river?: 
       {wheat && <Wheat mood={mood} />}
       {city > 0 && <City rise={city} night={mood === 'night'} />}
       {fires > 0 && <Fires count={fires} />}
+      <Motes area={[12, 5, 8]} z={-1} n={90} size={0.035} color={mood === 'night' ? '#ffd08a' : mood === 'blood' ? '#ffb070' : '#fff4c8'} seed={9} />
       {children}
     </>
   );
@@ -149,15 +150,15 @@ export const Stage: React.FC<{expr?: 'smirk' | 'angry' | 'shock' | 'neutral' | '
   return (
     <>
       <Cam from={cams.from} to={cams.to} look={cams.look} fov={40} />
-      <color attach="background" args={['#161024']} />
-      <Glow position={[0, 3, -8]} size={16} color="#5a3a7a" opacity={0.35} />
+      <color attach="background" args={['#1e0f16']} />
+      <Glow position={[0, 3, -8]} size={16} color="#7a3a3a" opacity={0.35} />
       <ambientLight intensity={0.18} />
       <spotLight position={[0, 7, 3]} angle={0.42} penumbra={0.6} intensity={60} distance={20} color="#fff0e0" target-position={[0, 0, 0]} />
       <pointLight position={[2, 2.5, 3]} intensity={4} color={P.teal} distance={8} />
       {/* light cone */}
       <mesh position={[0, 4, 0.2]}><coneGeometry args={[1.9, 7.5, 32, 1, true]} /><meshBasicMaterial color="#fff1da" transparent opacity={0.05} side={THREE.DoubleSide} depthWrite={false} blending={THREE.AdditiveBlending} /></mesh>
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.01, 0]}><circleGeometry args={[1.8, 40]} /><meshBasicMaterial color="#3a2f3c" /></mesh>
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.005, 0]}><planeGeometry args={[40, 40]} /><meshStandardMaterial color="#2a2236" /></mesh>
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.005, 0]}><planeGeometry args={[40, 40]} /><meshStandardMaterial color="#2e1c22" /></mesh>
       <Char position={[0, 0.25, -0.35]} skin="#e2b48d" robe="#3d3550" hair="short" hairColor="#7a4a2a" glasses expr={expr} tag="SKEPTIC" tagColor="#ffb3a6" armR={armR} />
       {/* podium: round pedestal with teal neon ring (our design) */}
       <group position={[0, 0, 0.35]}>
@@ -243,12 +244,12 @@ export const Study: React.FC<{expr?: 'smirk' | 'neutral' | 'worried' | 'smile' |
 };
 
 // =============== DATA SPACE ===============
-export const DataSpace: React.FC<{children?: React.ReactNode; tint?: string}> = ({children, tint = '#121640'}) => (
+export const DataSpace: React.FC<{children?: React.ReactNode; tint?: string}> = ({children, tint = '#1c0c16'}) => (
   <>
     <color attach="background" args={[tint]} />
     <Stars n={700} radius={50} size={0.14} />
-    <Glow position={[-6, 5, -20]} size={26} color="#5a3aa0" opacity={0.35} />
-    <Glow position={[7, -4, -22]} size={24} color="#1f6f8a" opacity={0.3} />
+    <Glow position={[-6, 5, -20]} size={26} color="#8a3a2a" opacity={0.22} />
+    <Glow position={[7, -4, -22]} size={24} color="#6a2a4a" opacity={0.2} />
     <Motes area={[10, 8, 6]} z={-3} color={P.cyan} n={50} size={0.02} />
     <ambientLight intensity={0.6} />
     {children}
@@ -290,8 +291,8 @@ const buildTree = () => {
 };
 
 /** Glowing family tree. growth 0..1; mode: show which part is lit. */
-export const FamilyTree: React.FC<{growth?: number; highlight?: 'three' | 'all' | 'none'; fall?: number; you?: number; lineage?: number; rootLabel?: boolean}> = ({
-  growth = 1, highlight = 'none', fall = 0, you = 0, lineage = 0, rootLabel = true,
+export const FamilyTree: React.FC<{growth?: number; highlight?: 'three' | 'all' | 'none'; hl?: number; fall?: number; you?: number; lineage?: number; rootLabel?: boolean}> = ({
+  growth = 1, highlight = 'none', hl = 1, fall = 0, you = 0, lineage = 0, rootLabel = true,
 }) => {
   const tree = useMemo(buildTree, []);
   const frame = useCurrentFrame();
@@ -322,10 +323,10 @@ export const FamilyTree: React.FC<{growth?: number; highlight?: 'three' | 'all' 
         const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
         let col = base.clone();
         const isThree = br.depth === 1 && ['CAIN', 'ABEL', 'SETH'].includes(br.label || '');
-        if (highlight === 'three' && br.depth >= 1 && !isThree) col.multiplyScalar(0.25);
-        if (highlight === 'all' && br.label === '·') col = cyanC.clone();
+        if (highlight === 'three' && br.depth >= 1 && !isThree) col.multiplyScalar(1 - 0.75 * hl);
+        if (highlight === 'all' && br.label === '·') col.lerp(cyanC, hl);
         if (fall > 0) col.lerp(redC, Math.min(1, fall * 1.5 - br.depth * 0.15 + 0.1)).multiplyScalar(1 - fall * 0.35);
-        if (lineage > 0) col = path.ids.has(br.id) && br.depth <= lineage * 6 ? new THREE.Color('#ffffff') : col.multiplyScalar(0.35);
+        if (lineage > 0) col = path.ids.has(br.id) && br.depth <= lineage * 6 ? col.lerp(new THREE.Color('#ffffff'), Math.min(1, lineage * 8)) : col.multiplyScalar(1 - 0.65 * Math.min(1, lineage * 5));
         const w = Math.max(0.025, 0.16 - br.depth * 0.026);
         return (
           <group key={br.id}>
@@ -368,8 +369,8 @@ export const People: React.FC<{count: number; color?: string}> = ({count, color 
     for (let i = 0; i < max; i++) {
       const a = i * 2.39996, r = Math.sqrt(i) * 0.24;
       const vis = i < count ? 1 : 0.0001;
-      const s = vis * (count < 12 ? 4.2 : count < 70 ? 2.4 : count < 300 ? 1.3 : 0.85);
-      const spread = count < 12 ? 2.6 : count < 70 ? 1.6 : count < 300 ? 1.0 : 0.72;
+      const s = vis * Math.max(0.85, 4.2 * Math.pow(Math.max(count, 2) / 2, -0.33));
+      const spread = Math.max(0.72, 2.6 * Math.pow(Math.max(count, 2) / 2, -0.25));
       d.position.set(Math.cos(a) * r * spread, Math.sin(a) * r * spread, 0);
       d.scale.set(s, s, s);
       d.updateMatrix();
@@ -456,9 +457,9 @@ export const Eden: React.FC<{children?: React.ReactNode; serpent?: boolean; rays
         {serpent && (
           <group scale={[1, 1 - crush * 0.6, 1]} position={[0, -crush * 0.3, 0]}>
             <mesh geometry={coil}><meshStandardMaterial color="#5fae2e" emissive="#203a10" flatShading /></mesh>
-            <group position={[0.6, 2.55, 0.5]} rotation={[0, 0.6, Math.sin(frame / 10) * 0.15]}>
+            <group position={[0.6, 2.55, 0.5]} rotation={[0, -1.2, Math.sin(frame / 10) * 0.15]} scale={1.4}>
               <mesh scale={[1.3, 0.8, 1]}><sphereGeometry args={[0.17, 14, 10]} /><meshStandardMaterial color="#4f9a26" flatShading /></mesh>
-              {[-0.07, 0.07].map((z) => <mesh key={z} position={[0.12, 0.06, z]}><sphereGeometry args={[0.035, 8, 6]} /><meshBasicMaterial color="#ffe040" toneMapped={false} /></mesh>)}
+              {[-0.075, 0.075].map((z) => <group key={z} position={[0.13, 0.07, z]}><mesh><sphereGeometry args={[0.05, 10, 8]} /><meshBasicMaterial color="#ffe040" toneMapped={false} /></mesh><mesh position={[0.04, 0, 0]} scale={[0.3, 1, 0.4]}><sphereGeometry args={[0.04, 8, 6]} /><meshBasicMaterial color="#111" /></mesh></group>)}
             </group>
           </group>
         )}
@@ -522,6 +523,7 @@ export const DuskGraves: React.FC<{children?: React.ReactNode}> = ({children}) =
     <fog attach="fog" args={['#c07a6a', 14, 60]} />
     <hemisphereLight args={['#c8a0e0', '#3a2030', 0.9]} />
     <directionalLight position={[-6, 4, -4]} intensity={2.0} color="#ff9a5a" />
+    <pointLight position={[0.6, 2.0, 3.2]} intensity={8} color="#ffc89a" distance={8} />
     <Terrain color="#7a7a3a" amp={1.2} seed={12} />
     <Mountains color="#5a3a6a" snow={false} />
     {/* two stone cairns */}
@@ -534,7 +536,7 @@ export const DuskGraves: React.FC<{children?: React.ReactNode}> = ({children}) =
 
 /** Timeline bar: CAIN ----- 2000+ years ----- LEVITICUS */
 export const Timeline: React.FC<{progress: number}> = ({progress}) => {
-  const x0 = -2.2, x1 = 2.2, xe = x0 + (x1 - x0) * progress;
+  const x0 = -1.3, x1 = 1.3, xe = x0 + (x1 - x0) * progress;
   return (
     <group position={[0, -1.6, 0]}>
       <mesh position={[(x0 + xe) / 2, 0, 0]}><boxGeometry args={[Math.max(0.001, xe - x0), 0.06, 0.06]} /><meshBasicMaterial color={P.amber} toneMapped={false} /></mesh>
@@ -542,11 +544,11 @@ export const Timeline: React.FC<{progress: number}> = ({progress}) => {
         <mesh key={i} position={[x, 0, 0]}><boxGeometry args={[0.02, i % 5 ? 0.14 : 0.3, 0.02]} /><meshBasicMaterial color={P.amber} toneMapped={false} /></mesh>
       ))}
       <Glow position={[x0, 0, 0.1]} size={1.2} color={P.ember} opacity={0.9} />
-      <TextPlane lines={[{text: 'CAIN', color: '#2a1000', size: 70}]} w={1.0} h={0.32} position={[x0, 0.45, 0.1]} bg={{color: P.amber, radius: 40}} />
+      <TextPlane lines={[{text: 'CAIN', color: '#2a1000', size: 70}]} w={0.8} h={0.28} position={[x0 + 0.1, 0.42, 0.1]} bg={{color: P.amber, radius: 40}} />
       {progress > 0.97 && (
         <>
           <Glow position={[x1, 0, 0.1]} size={1.4} color={P.cyan} opacity={0.9} />
-          <TextPlane lines={[{text: 'LEVITICUS', color: '#04201e', size: 70}]} w={1.5} h={0.32} position={[x1 - 0.3, 0.45, 0.1]} bg={{color: P.cyan, radius: 40}} />
+          <TextPlane lines={[{text: 'LEVITICUS', color: '#04201e', size: 70}]} w={1.2} h={0.28} position={[x1 - 0.35, 0.42, 0.1]} bg={{color: P.cyan, radius: 40}} />
         </>
       )}
     </group>

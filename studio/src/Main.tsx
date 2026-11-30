@@ -3,7 +3,7 @@ import {AbsoluteFill, Sequence, Audio, staticFile, useCurrentFrame, interpolate}
 import {ThreeCanvas} from '@remotion/three';
 import * as THREE from 'three';
 import words from '../data/words.json';
-import {Cam, Char, P, QMark, Glow, prog} from './three/kit';
+import {Cam, Char, P, QMark, Glow, prog, ShotDur} from './three/kit';
 import {Valley, Stage, Study, DataSpace, FamilyTree, People, Helix, Eden, Village, DuskGraves, Timeline} from './three/sets';
 import {Verse, Counter, Tag, Flash} from './ui/Overlays';
 import {Grade} from './ui/Grade';
@@ -36,10 +36,10 @@ const crowd = (L: (t: number) => number, f: number) => {
   return f < k ? 2 : f < g ? Math.round(interpolate(f, [k, g], [2, 9])) : f < gg ? Math.round(interpolate(f, [g, gg], [9, 60])) : Math.round(interpolate(f, [gg, end], [60, 900], {extrapolateRight: 'clamp'}));
 };
 
-type Shot = {s: number; e: number; scene: (L: (t: number) => number) => React.ReactNode; overlay?: (L: (t: number) => number) => React.ReactNode; grade?: {vignette?: number; warm?: number}};
+type Shot = {sat?: number; s: number; e: number; scene: (L: (t: number) => number) => React.ReactNode; overlay?: (L: (t: number) => number) => React.ReactNode; grade?: {vignette?: number; warm?: number}};
 
 const Canvas: React.FC<{children: React.ReactNode}> = ({children}) => (
-  <ThreeCanvas width={576} height={1024} camera={{fov: 40, position: [0, 2, 6], near: 0.05, far: 500}} gl={{antialias: true, toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 1.08}}>
+  <ThreeCanvas width={576} height={1024} camera={{fov: 40, position: [0, 2, 6], near: 0.05, far: 500}} gl={{antialias: true, toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 0.93}}>
     {children}
   </ThreeCanvas>
 );
@@ -52,7 +52,7 @@ const At: React.FC<{from: number; children: (f: number) => React.ReactNode}> = (
 
 export const SHOTS: Shot[] = [
   // 1 HOOK — Adam & Eve alone, camera cranes back to an empty world, "?" appears
-  {s: 0, e: w("the bible's"), scene: (L) => (
+  {sat: 0.92, s: 0, e: w("the bible's"), scene: (L) => (
     <Valley mood="dawn">
       <Cam from={[0, 1.6, 4.3]} to={[0, 4.6, 13]} look={[0, 1.25, 0]} lookTo={[0, 1.0, -6]} fov={40} fovTo={46} />
       <Char position={[-0.48, 0, 0]} {...ADAM} rotY={0.18} look={0.15} expr="neutral" />
@@ -63,7 +63,7 @@ export const SHOTS: Shot[] = [
 
   // 2 SKEPTIC — sign drops: PLOT HOLE?
   {s: w("the bible's"), e: w('cain'), scene: (L) => (
-    <Stage expr="smirk" sign={['PLOT HOLE?', 'GENESIS 4']} signAt={L(w('plot')) - 4} armR={-0.9}>
+    <Stage expr="smirk" sign={['PLOT HOLE?', 'GENESIS 4']} signAt={3} armR={-0.9}>
     </Stage>
   ), grade: {vignette: 0.6}},
 
@@ -107,7 +107,7 @@ export const SHOTS: Shot[] = [
   {s: w('then', 2), e: w('but'), scene: (L) => (
     <At from={L(w('builds')) - 4}>{(f) => (
       <Valley mood="day" city={prog(f, 0, 26)} sheep={false}>
-        <Cam from={[0, 3.4, 4.5]} to={[0, 3.0, 3.0]} look={[0, 0.7, -7]} />
+        <Cam from={[0, 2.6, 2.5]} to={[0, 2.2, 0.5]} look={[0, 0.8, -7]} />
         <At from={L(w('for who'))}>{(g) => <QMark position={[0, 3.6, -7]} scale={1.2} appear={prog(g, 0, 7)} />}</At>
       </Valley>
     )}</At>
@@ -135,7 +135,7 @@ export const SHOTS: Shot[] = [
   {s: w('and he had nine'), e: w('because'), scene: (L) => (
     <DataSpace>
       <Cam from={[0, 0.3, 8.0]} to={[0, 0.9, 9.6]} look={[0, 0.2, 0]} orbit={0.25} />
-      <At from={0}>{(f) => <FamilyTree growth={0.35 + prog(f, 0, 70) * 0.65} highlight={f >= L(w('it never says')) ? 'all' : f >= L(w('the story only')) ? 'three' : 'none'} />}</At>
+      <At from={0}>{(f) => <FamilyTree growth={0.35 + prog(f, 0, 70) * 0.65} highlight={f >= L(w('it never says')) ? 'all' : f >= L(w('the story only')) ? 'three' : 'none'} hl={f >= L(w('it never says')) ? prog(f, L(w('it never says')), L(w('it never says')) + 12) : prog(f, L(w('the story only')), L(w('the story only')) + 12)} />}</At>
     </DataSpace>
   ), overlay: (L) => <Counter at={L(w('nine')) - 3} to={930} dur={40} label="YEARS ADAM LIVED" top={90} />},
 
@@ -203,7 +203,7 @@ export const SHOTS: Shot[] = [
 
   // 20 Leviticus came 2000 years later -> so why forbid it then?
   {s: w('but that law'), e: w('because', 2), scene: (L) => (
-    <DataSpace tint="#1d1030">
+    <DataSpace>
       <Cam from={[0, 0, 8]} to={[0, 0.1, 6.8]} look={[0, -0.6, 0]} orbit={-0.2} />
       <At from={L(w('two', 2)) - 4}>{(f) => <Timeline progress={prog(f, 0, 28)} />}</At>
     </DataSpace>
@@ -249,13 +249,13 @@ export const SHOTS: Shot[] = [
     <At from={0}>{(f) => {
       const o = L(w('over'));
       return (
-        <DataSpace tint={f < o ? '#1c1638' : '#121640'}>
+        <DataSpace>
           <Cam from={[0, 0, 6.2]} to={[0, 0, 7.6]} look={[0, 0, 0]} orbit={-0.3} />
-          <Helix clean={f < o} dots={f < o ? 0 : Math.min(55, Math.round((f - o) / 1.2))} />
+          <Helix clean={f < o + 6} dots={f < o ? 0 : Math.min(55, Math.round((f - o) / 1.2))} />
           <At from={L(w('line'))}>{(g) => (g >= 0 ? (
             <group position={[0, 0, 0.8]} scale={[prog(g, 0, 6), 1, 1]}>
               <mesh><boxGeometry args={[6, 0.08, 0.08]} /><meshBasicMaterial color={P.cyan} toneMapped={false} /></mesh>
-              <Glow size={3 + Math.max(0, 1 - g / 10) * 4} color={P.cyan} opacity={0.8} />
+              <Glow size={2 + prog(g, 0, 8) * 1.5} color={P.cyan} opacity={0.7} />
             </group>
           ) : null)}</At>
         </DataSpace>
@@ -271,7 +271,7 @@ export const SHOTS: Shot[] = [
   // 27 So where did everyone else come from? ... one family ... the whole family fell (one shot)
   {s: w('so where did'), e: w('so how do you'), scene: (L) => (
     <At from={0}>{(f) => (
-      <DataSpace tint={f >= L(w('fell')) ? '#2a0e1c' : '#121640'}>
+      <DataSpace>
         <Cam from={[0, 0.4, 10]} to={[0, 0.3, 8.2]} look={[0, 0.3, 0]} orbit={0.25} />
         <FamilyTree growth={1} you={f >= L(w('you', 2)) ? 1 : 0} fall={prog(f, L(w('fell')), L(w('fell')) + 40)} />
       </DataSpace>
@@ -292,7 +292,7 @@ export const SHOTS: Shot[] = [
   {s: w('eve', 2), e: w('then', 4), scene: () => (
     <DuskGraves>
       <Cam from={[-0.6, 1.6, 5.0]} to={[-0.2, 1.5, 4.3]} look={[0.15, 1.05, -0.2]} />
-      <Char position={[0, 0, 0.4]} {...EVE} expr="sad" rotY={0.45} look={0.35} headTilt={0.12} />
+      <Char position={[0, 0, 0.4]} {...EVE} expr="sad" rotY={0.12} look={0.15} headTilt={0.12} />
     </DuskGraves>
   ), grade: {vignette: 0.6}},
 
@@ -316,7 +316,6 @@ export const SHOTS: Shot[] = [
   ), overlay: (L) => (
     <>
       <Verse at={L(w('word')) - 2} refText="GENESIS 3:15" text="Her Seed… shall bruise your head." top={100} />
-      <Flash at={L(w('crush'))} color="#fff6d0" len={8} />
     </>
   )},
 
@@ -341,7 +340,7 @@ export const SHOTS: Shot[] = [
     <At from={0}>{(f) => (
       <Village>
         <Cam from={[0, 1.8, 6.2]} to={[0, 1.55, 2.2]} look={[0, 1.4, -2]} lookTo={[0, 1.45, 0]} />
-        <Char position={[0, 0, interpolate(f, [0, 70], [-3, 0], {extrapolateRight: 'clamp'})]} {...JESUS} expr="smile" glow={f >= L(w('save')) ? 1.3 : 0.6} />
+        <Char position={[0, 0, interpolate(f, [0, 70], [-3, 0], {extrapolateRight: 'clamp'})]} {...JESUS} expr="smile" blink={false} glow={f >= L(w('save')) ? 1.3 : 0.6} />
       </Village>
     )}</At>
   )},
@@ -355,7 +354,7 @@ export const Main: React.FC = () => (
       const L = (t: number) => Math.round(t * FPS) - from;
       return (
         <Sequence key={i} from={from} durationInFrames={Math.max(1, to - from)} name={`shot ${i + 1}`}>
-          <AbsoluteFill style={{filter: 'saturate(1.22) contrast(1.04)'}}><Canvas>{sh.scene(L)}</Canvas></AbsoluteFill>
+          <AbsoluteFill style={{filter: `saturate(${sh.sat ?? 1.16}) contrast(1.05)`}}><Canvas><ShotDur.Provider value={Math.max(1, to - from)}>{sh.scene(L)}</ShotDur.Provider></Canvas></AbsoluteFill>
           {sh.overlay?.(L)}
           <Grade {...sh.grade} />
         </Sequence>

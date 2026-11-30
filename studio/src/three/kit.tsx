@@ -29,9 +29,12 @@ export const P = {
 export const ease = Easing.bezier(0.45, 0, 0.25, 1);
 export const lerp3 = (a: number[], b: number[], t: number) => a.map((v, i) => v + (b[i] - v) * t) as [number, number, number];
 
+/** Duration of the current shot (useVideoConfig() inside a Sequence returns the whole video's length). */
+export const ShotDur = React.createContext<number | null>(null);
 export const useShotT = () => {
   const frame = useCurrentFrame();
-  const {durationInFrames} = useVideoConfig();
+  const cfg = useVideoConfig();
+  const durationInFrames = React.useContext(ShotDur) ?? cfg.durationInFrames;
   return {frame, dur: durationInFrames, t: Math.min(1, frame / Math.max(1, durationInFrames - 1))};
 };
 
@@ -41,13 +44,15 @@ export const prog = (frame: number, a: number, b: number) =>
 /** Deterministic camera: moves from `from` to `to` over the shot, looking from `look` to `lookTo`. */
 export const Cam: React.FC<{
   from: number[]; to?: number[]; look?: number[]; lookTo?: number[]; fov?: number; fovTo?: number; shake?: number; orbit?: number;
-}> = ({from, to, look = [0, 1, 0], lookTo, fov = 40, fovTo, shake = 0, orbit = 0.16}) => {
+}> = ({from, to, look = [0, 1, 0], lookTo, fov = 40, fovTo, shake = 0, orbit = 0.18}) => {
   const {camera} = useThree();
   const {t, frame} = useShotT();
   const k = ease(t);
   useLayoutEffect(() => {
     const l0 = lerp3(look, lookTo ?? look, k);
-    const p0 = lerp3(from, to ?? from, k);
+    const travel = Math.hypot(...(to ?? from).map((v, i) => v - from[i]));
+    const st = 1;
+    const p0 = lerp3(from, to ?? from, st * k - (st - 1) / 2);
     // slight orbit around the look point for constant parallax (reference camera is never still)
     const ang = orbit * (k - 0.5);
     const dx = p0[0] - l0[0], dz = p0[2] - l0[2];
@@ -192,7 +197,7 @@ export const Char: React.FC<{
         <mesh position={[0, 0.66, 0]}><torusGeometry args={[0.305, 0.025, 6, 24]} /><meshStandardMaterial color="#3b2414" /></mesh>
         {/* arms */}
         {[[-1, armL], [1, armR]].map(([side, a]) => (
-          <group key={side} position={[0.27 * side, 1.08, 0]} rotation={[0, 0, a + side * 0.35 + Math.sin(frame / 18 + side) * 0.03]}>
+          <group key={side} position={[0.27 * side, 1.08, 0]} rotation={[Math.sin(frame / 23 + side + bob) * 0.12, 0, a + side * 0.35 + Math.sin(frame / 13 + side + bob) * 0.09]}>
             <mesh position={[0, -0.25, 0]}><cylinderGeometry args={[0.025, 0.025, 0.5, 6]} /><meshStandardMaterial color="#3a2416" /></mesh>
             <mesh position={[0, -0.52, 0]}><sphereGeometry args={[0.055, 10, 8]} /><meshStandardMaterial color={skin} /></mesh>
           </group>
@@ -205,7 +210,7 @@ export const Char: React.FC<{
         )}
         {/* neck + head */}
         <mesh position={[0, 1.22, 0]}><cylinderGeometry args={[0.04, 0.05, 0.12, 8]} /><meshStandardMaterial color={skin} /></mesh>
-        <group position={[0, 1.62, 0]} rotation={[0, look, headTilt]}>
+        <group position={[0, 1.62, 0]} rotation={[Math.sin(frame / 17 + bob) * 0.05, look + Math.sin(frame / 29 + bob * 2) * 0.08, headTilt + Math.sin(frame / 21 + bob) * 0.04]}>
           <mesh><sphereGeometry args={[0.43, 32, 24]} /><meshStandardMaterial color={skin} roughness={0.6} /></mesh>
           {hair === 'short' && (
             <mesh position={[0, 0.12, -0.04]} rotation={[-0.35, 0, 0]}><sphereGeometry args={[0.44, 28, 16, 0, Math.PI * 2, 0, Math.PI * 0.42]} /><meshStandardMaterial color={hairColor} /></mesh>
