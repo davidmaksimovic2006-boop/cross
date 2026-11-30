@@ -149,14 +149,15 @@ export const Stage: React.FC<{expr?: 'smirk' | 'angry' | 'shock' | 'neutral' | '
   return (
     <>
       <Cam from={cams.from} to={cams.to} look={cams.look} fov={40} />
-      <color attach="background" args={['#07060d']} />
+      <color attach="background" args={['#161024']} />
+      <Glow position={[0, 3, -8]} size={16} color="#5a3a7a" opacity={0.35} />
       <ambientLight intensity={0.18} />
       <spotLight position={[0, 7, 3]} angle={0.42} penumbra={0.6} intensity={60} distance={20} color="#fff0e0" target-position={[0, 0, 0]} />
       <pointLight position={[2, 2.5, 3]} intensity={4} color={P.teal} distance={8} />
       {/* light cone */}
       <mesh position={[0, 4, 0.2]}><coneGeometry args={[1.9, 7.5, 32, 1, true]} /><meshBasicMaterial color="#fff1da" transparent opacity={0.05} side={THREE.DoubleSide} depthWrite={false} blending={THREE.AdditiveBlending} /></mesh>
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.01, 0]}><circleGeometry args={[1.8, 40]} /><meshBasicMaterial color="#3a2f3c" /></mesh>
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.005, 0]}><planeGeometry args={[40, 40]} /><meshStandardMaterial color="#0d0b14" /></mesh>
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.005, 0]}><planeGeometry args={[40, 40]} /><meshStandardMaterial color="#2a2236" /></mesh>
       <Char position={[0, 0.25, -0.35]} skin="#e2b48d" robe="#3d3550" hair="short" hairColor="#7a4a2a" glasses expr={expr} tag="SKEPTIC" tagColor="#ffb3a6" armR={armR} />
       {/* podium: round pedestal with teal neon ring (our design) */}
       <group position={[0, 0, 0.35]}>
@@ -242,10 +243,12 @@ export const Study: React.FC<{expr?: 'smirk' | 'neutral' | 'worried' | 'smile' |
 };
 
 // =============== DATA SPACE ===============
-export const DataSpace: React.FC<{children?: React.ReactNode; tint?: string}> = ({children, tint = '#0a0c2a'}) => (
+export const DataSpace: React.FC<{children?: React.ReactNode; tint?: string}> = ({children, tint = '#121640'}) => (
   <>
     <color attach="background" args={[tint]} />
     <Stars n={700} radius={50} size={0.14} />
+    <Glow position={[-6, 5, -20]} size={26} color="#5a3aa0" opacity={0.35} />
+    <Glow position={[7, -4, -22]} size={24} color="#1f6f8a" opacity={0.3} />
     <Motes area={[10, 8, 6]} z={-3} color={P.cyan} n={50} size={0.02} />
     <ambientLight intensity={0.6} />
     {children}
@@ -305,7 +308,7 @@ export const FamilyTree: React.FC<{growth?: number; highlight?: 'three' | 'all' 
     }
     return {ids, tip: cur};
   }, [tree]);
-  const youLeaf = tree.filter((b) => b.depth === 5)[3];
+  const youLeaf = tree.filter((b) => b.depth === 5).sort((p, q) => Math.abs(p.b.x - 0.7) + Math.abs(p.b.y - 2.2) - (Math.abs(q.b.x - 0.7) + Math.abs(q.b.y - 2.2)))[0];
   const base = new THREE.Color(P.amber), redC = new THREE.Color('#ff3b3b'), cyanC = new THREE.Color(P.cyan);
   return (
     <group position={[0, 0.7, 0]}>

@@ -40,13 +40,18 @@ export const prog = (frame: number, a: number, b: number) =>
 
 /** Deterministic camera: moves from `from` to `to` over the shot, looking from `look` to `lookTo`. */
 export const Cam: React.FC<{
-  from: number[]; to?: number[]; look?: number[]; lookTo?: number[]; fov?: number; fovTo?: number; shake?: number;
-}> = ({from, to, look = [0, 1, 0], lookTo, fov = 40, fovTo, shake = 0}) => {
+  from: number[]; to?: number[]; look?: number[]; lookTo?: number[]; fov?: number; fovTo?: number; shake?: number; orbit?: number;
+}> = ({from, to, look = [0, 1, 0], lookTo, fov = 40, fovTo, shake = 0, orbit = 0.16}) => {
   const {camera} = useThree();
   const {t, frame} = useShotT();
   const k = ease(t);
   useLayoutEffect(() => {
-    const p = lerp3(from, to ?? from, k);
+    const l0 = lerp3(look, lookTo ?? look, k);
+    const p0 = lerp3(from, to ?? from, k);
+    // slight orbit around the look point for constant parallax (reference camera is never still)
+    const ang = orbit * (k - 0.5);
+    const dx = p0[0] - l0[0], dz = p0[2] - l0[2];
+    const p = [l0[0] + dx * Math.cos(ang) - dz * Math.sin(ang), p0[1], l0[2] + dx * Math.sin(ang) + dz * Math.cos(ang)];
     const s = shake ? [Math.sin(frame * 1.7) * shake, Math.cos(frame * 2.3) * shake, 0] : [0, 0, 0];
     camera.position.set(p[0] + s[0], p[1] + s[1], p[2]);
     const l = lerp3(look, lookTo ?? look, k);

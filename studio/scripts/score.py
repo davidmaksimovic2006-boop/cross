@@ -49,7 +49,17 @@ def measure(path):
     a = audio(path)
     rms = np.sqrt((a[: len(a) // 11025 * 11025].reshape(-1, 11025) ** 2).mean(1))
     db = 20 * np.log10(np.percentile(rms, [5, 50]) + 1e-9)
-    return dict(dur=t[-1], first_cut=cuts[0] if cuts else t[-1], shot_mean=L.mean(), shot_median=float(np.median(L)), cuts_min=len(cuts) / t[-1] * 60,
+    # sharp low-frequency hits (booms/thuds/drops): low band jumps >9 dB over the previous 0.2 s
+    n = 1024; hop = 512; sr = 22050
+    fr = np.lib.stride_tricks.sliding_window_view(a, n)[::hop] * np.hanning(n)
+    X = np.abs(np.fft.rfft(fr, axis=1)); f = np.fft.rfftfreq(n, 1 / sr)
+    low = 20 * np.log10(X[:, (f > 30) & (f < 160)].sum(1) + 1e-6)
+    k = int(0.2 * sr / hop); hits = []; last = -99
+    for i in range(k, len(low)):
+        if low[i] - low[i - k:i].mean() > 9 and i - last > int(0.35 * sr / hop):
+            hits.append(i); last = i
+    hits_min = len(hits) / (len(a) / sr) * 60
+    return dict(hits_min=hits_min, dur=t[-1], first_cut=cuts[0] if cuts else t[-1], shot_mean=L.mean(), shot_median=float(np.median(L)), cuts_min=len(cuts) / t[-1] * 60,
                 sat=sat, val=val, warm=warm, filled=filled, detail=detail, still=motion[0], moving=motion[1], fast=motion[2],
                 bed_gap_db=db[1] - db[0], first_sat=np.array([colorsys.rgb_to_hsv(*p)[1] for p in F[0, ::3, ::3].reshape(-1, 3)]).mean())
 
@@ -82,6 +92,7 @@ rows = [
     ('Warm-color share', f"{R['warm']:.0%}", f"{O['warm']:.0%}", closeness(R['warm'], O['warm'], 0.04)),
     ('Whole screen used (non-black area)', f"{R['filled']:.0%}", f"{O['filled']:.0%}", closeness(R['filled'], O['filled'], 0.03)),
     ('Visual detail / busyness', f"{R['detail']:.3f}", f"{O['detail']:.3f}", closeness(R['detail'], O['detail'], R['detail'] * 0.07)),
+    ('Sound hits per minute (booms/thuds)', f"{R['hits_min']:.1f}", f"{O['hits_min']:.1f}", closeness(R['hits_min'], O['hits_min'], max(1.0, R['hits_min'] * 0.1))),
     ('Music bed under voice (p50-p5 dB)', f"{R['bed_gap_db']:.1f}", f"{O['bed_gap_db']:.1f}", closeness(R['bed_gap_db'], O['bed_gap_db'], 1.0)),
 ]
 print(f"{'factor':38s} {'reference':>10s} {'ours':>10s}  score")

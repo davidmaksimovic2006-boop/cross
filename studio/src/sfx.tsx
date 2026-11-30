@@ -20,13 +20,14 @@ export const events = (): Ev[] => {
     Array.from({length: n}, (_, i) => ['tick', from + ((to - from) * i) / n, vol] as Ev);
   return [
     // hook
-    ['amb_wind', 0, 0.18, w('skeptics')],
+    ['amb_wind', 0, 0.08, w("the bible's")],
     ['pop', w('two'), 0.45],
     ['riser', w('who') - 1.0, 0.25],
     ['shimmer', w('who'), 0.3],
     // skeptic
-    ['whoosh', w('skeptics') - 0.25, 0.35],
-    ['sting', w('skeptics') + 0.05, 0.25],
+    
+    ['whoosh', w("the bible's") - 0.25, 0.35],
+    ['sting', w("the bible's") + 0.05, 0.25],
     ['drop', w('plot') - 0.13, 0.55],
     ['thud', w('plot') + 0.1, 0.5],
     // Cain
@@ -34,7 +35,7 @@ export const events = (): Ev[] => {
     ['boom', w('kills'), 0.65],
     ['heartbeat', w('anyone'), 0.6],
     ['heartbeat', w('anyone') + 0.9, 0.6],
-    ['amb_night', w('anyone', 2), 0.25, w('then') - w('anyone', 2)],
+    ['amb_night', w('anyone', 2), 0.12, w('then') - w('anyone', 2)],
     ['pop', w('who then'), 0.4],
     ['whoosh', w('then') - 0.25, 0.3],
     ['pop', w('to who'), 0.4],
@@ -42,12 +43,12 @@ export const events = (): Ev[] => {
     ['pop', w('for who'), 0.45],
     // study
     ['whoosh', w('but') - 0.25, 0.3],
-    ['amb_crackle', w('but'), 0.35, w('genesis', 2) - w('but')],
+    ['amb_crackle', w('but'), 0.16, w('genesis', 2) - w('but')],
     // Genesis 5 / tree
     ['whoosh', w('genesis', 2) - 0.25, 0.35],
     ['unroll', w('family') - 0.13, 0.55],
     ['pop', w('nine') - 0.1, 0.4],
-    ...ticks(w('nine'), w('nine') + 1.3, 13),
+    ...ticks(w('nine'), w('nine') + 1.3, 7),
     ['shimmer', w('it never says'), 0.3],
     // Eden
     ['whoosh', w('because') - 0.25, 0.3],
@@ -56,20 +57,20 @@ export const events = (): Ev[] => {
     // Seth / counters
     ['whoosh', w('seth') - 0.25, 0.3],
     ['pop', w('hundred', 2) - 0.2, 0.4],
-    ...ticks(w('hundred', 2) - 0.1, w('hundred', 2) + 0.55, 8),
-    ['whoosh', w("that's a hundred") - 0.25, 0.3],
+    ...ticks(w('hundred', 2) - 0.1, w('hundred', 2) + 0.55, 5),
+    
     ['pop', w('kids grandkids'), 0.35],
     ['pop', w('grandkids'), 0.35],
     ['pop', w('great'), 0.35],
-    ...ticks(w('great'), w('so by the time'), 10, 0.15),
+    ...ticks(w('great'), w('so by the time'), 6, 0.15),
     // night / thousands
     ['whoosh', w('so by the time') - 0.25, 0.35],
-    ['amb_night', w('so by the time'), 0.3, w('so who did cain') - w('so by the time')],
+    ['amb_night', w('so by the time'), 0.14, w('so who did cain') - w('so by the time')],
     ['boom', w('thousands'), 0.45],
     ['heartbeat', w("that's who he"), 0.6],
     // study
     ['whoosh', w('so who did cain') - 0.25, 0.3],
-    ['amb_crackle', w('so who did cain'), 0.35, w('his sister') - w('so who did cain')],
+    ['amb_crackle', w('so who did cain'), 0.16, w('his sister') - w('so who did cain')],
     ['pop', w('his sister'), 0.35],
     ['pop', w('or a niece'), 0.4],
     // skeptic: incest
@@ -83,19 +84,18 @@ export const events = (): Ev[] => {
     ['whoosh', w('but that law') - 0.25, 0.3],
     ['unroll', w('leviticus') - 0.27, 0.55],
     ['pop', w('two', 2) - 0.1, 0.4],
-    ...ticks(w('two', 2), w('two', 2) + 0.75, 9),
-    ['whoosh', w('so why forbid') - 0.25, 0.3],
-    ['drop', w('so why forbid'), 0.45],
-    ['thud', w('so why forbid') + 0.3, 0.45],
+    ...ticks(w('two', 2), w('two', 2) + 0.75, 5),
+    
+    ['pop', w('so why forbid'), 0.45],
     // DNA
     ['whoosh', w('because', 2) - 0.25, 0.3],
     ['pop', w('dozens') - 0.1, 0.4],
-    ...ticks(w('dozens'), w('dozens') + 1.0, 12),
+    ...ticks(w('dozens'), w('dozens') + 1.0, 6),
     ['pop', w('same') - 0.1, 0.4],
     // Eden light
     ['whoosh', w('but the first family') - 0.25, 0.3],
     ['shimmer', w('hands') - 0.1, 0.45],
-    ['whoosh', w('they had almost') - 0.25, 0.25],
+    
     ['pop', w('nothing') - 0.1, 0.35],
     ['riser', w('line') - 1.2, 0.3],
     ['boom', w('line'), 0.6],
@@ -107,7 +107,7 @@ export const events = (): Ev[] => {
     ['boom', w('fell'), 0.55],
     // study
     ['whoosh', w('so how do you') - 0.25, 0.3],
-    ['amb_crackle', w('so how do you'), 0.35, w('eve', 2) - w('so how do you')],
+    ['amb_crackle', w('so how do you'), 0.16, w('eve', 2) - w('so how do you')],
     // Eve
     ['whoosh', w('eve', 2) - 0.25, 0.3],
     ['amb_wind', w('eve', 2), 0.2, w('then', 4) - w('eve', 2)],
@@ -125,7 +125,7 @@ export const events = (): Ev[] => {
     ['shimmer', w('traces') + 2.5, 0.45],
     // ending
     ['whoosh', w('cain was afraid someone') - 0.25, 0.3],
-    ['amb_night', w('cain was afraid someone'), 0.3, w('then', 5) - w('cain was afraid someone')],
+    ['amb_night', w('cain was afraid someone'), 0.14, w('then', 5) - w('cain was afraid someone')],
     ['heartbeat', w('cain was afraid someone') + 0.2, 0.55],
     ['whoosh', w('then', 5) - 0.25, 0.3],
     ['shimmer', w('then', 5) + 0.2, 0.3],
@@ -136,7 +136,7 @@ export const events = (): Ev[] => {
 
 export const SFX: React.FC = () => (
   <>
-    <Audio src={staticFile('sfx/music.wav')} volume={0.16} />
+    <Audio src={staticFile('sfx/music.wav')} volume={0.075} />
     {events().map(([name, sec, vol, len], i) => {
       const from = Math.max(0, Math.round(sec * FPS));
       const dur = len ? Math.round(len * FPS) : Math.min(Math.round(3 * FPS), Math.round(VOICE_SEC * FPS) - from);
