@@ -130,7 +130,7 @@ arp = np.zeros(len(tt)); k = 0
 for b in np.arange(lift, dur, 0.5):
     ch = major[int((b - lift) // bar) % 4]; m = ch[k % len(ch)] + 12; k += 1
     s = np.clip(tt - b, 0, None); arp += np.sin(2 * np.pi * note(m) * s) * np.exp(-s * 5) * (tt >= b) * 0.35
-mus = pad * 0.35 + bass * 1.0 + arp * 0.6
+mus = pad * 0.22 + bass * 1.7 + arp * 0.35
 mus *= np.clip(tt / 1.5, 0, 1) * np.clip((dur - tt) / 0.4, 0, 1)
 save('music', mus, 12)
 print('ok')

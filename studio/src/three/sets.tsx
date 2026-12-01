@@ -12,13 +12,15 @@ const pop = (frame: number, at: number, len = 8) => {
 };
 
 // =============== VALLEY (the world outside Eden) ===============
-export type Mood = 'day' | 'dawn' | 'dusk' | 'blood' | 'night';
+export type Mood = 'day' | 'dawn' | 'dusk' | 'blood' | 'night' | 'afternoon' | 'sunset';
 const moods: Record<Mood, {top: string; bottom: string; fog: string; grass: string; light: string; li: number; hemi: [string, string]}> = {
-  day: {top: '#6fb2ee', bottom: '#f7dcae', fog: '#f0d9b0', grass: P.grass, light: '#fff0d4', li: 2.3, hemi: ['#d4ebff', '#6b5a3a']},
-  dawn: {top: '#8fa7e8', bottom: '#ffc89a', fog: '#f7c9a0', grass: '#8bad4a', light: '#ffd9b0', li: 2.1, hemi: ['#e6d6ff', '#6b4a3a']},
+  day: {top: '#2a78e0', bottom: '#f6c27a', fog: '#e8b878', grass: '#4a9a1e', light: '#fff0d4', li: 1.2, hemi: ['#cfe6ff', '#5a4a2a']},
+  dawn: {top: '#6f7fe8', bottom: '#ffae70', fog: '#f5b07a', grass: '#5aa02a', light: '#ffd2a0', li: 1.3, hemi: ['#e0ccff', '#5a3a2a']},
   dusk: {top: '#4b2c6e', bottom: '#ff8f55', fog: '#d9785a', grass: '#6f8a3a', light: '#ff9a5c', li: 2.0, hemi: ['#b48ad6', '#4a2a2a']},
   blood: {top: '#3a1030', bottom: '#ff5a2e', fog: '#c2452e', grass: '#8a6a2a', light: '#ff7a40', li: 2.2, hemi: ['#ff9a7a', '#3a1a1a']},
-  night: {top: '#070a26', bottom: '#2a3a78', fog: '#1a2450', grass: '#2a4a4a', light: '#a9c2ff', li: 1.5, hemi: ['#6a7ad0', '#141428']},
+  afternoon: {top: '#2278e8', bottom: '#8ec6f6', fog: '#9ccaf0', grass: '#489c20', light: '#fff1d0', li: 1.4, hemi: ['#cfe6ff', '#4a5a1a']},
+  sunset: {top: '#4a4ad8', bottom: '#ff7a30', fog: '#ff9050', grass: '#5e9a22', light: '#ffb070', li: 1.8, hemi: ['#ffc8a0', '#4a3a1a']},
+  night: {top: '#010338', bottom: '#061ec8', fog: '#06147a', grass: '#04207a', light: '#8fb0ff', li: 0.9, hemi: ['#4a6aff', '#0a1030']},
 };
 
 export const Valley: React.FC<{mood?: Mood; children?: React.ReactNode; river?: boolean; sheep?: boolean; wheat?: boolean; trees?: boolean; city?: number; fires?: number; mountains?: boolean}> = ({
@@ -29,14 +31,14 @@ export const Valley: React.FC<{mood?: Mood; children?: React.ReactNode; river?: 
     <>
       <Sky top={m.top} bottom={m.bottom} />
       <fog attach="fog" args={[m.fog, 22, 95]} />
-      <hemisphereLight args={[m.hemi[0], m.hemi[1], mood === 'night' ? 1.0 : 1.1]} />
-      {mood === 'night' && <pointLight position={[1.8, 2.2, 3]} intensity={9} color={P.ember} distance={9} />}
+      <hemisphereLight args={[m.hemi[0], m.hemi[1], mood === 'night' ? 0.55 : 0.6]} />
+      {mood === 'night' && <pointLight position={[1.8, 2.2, 3]} intensity={6} color={P.ember} distance={9} />}
       {mood === 'night' && <mesh position={[-14, 22, -60]}><circleGeometry args={[2.2, 32]} /><meshBasicMaterial color="#fff6dc" toneMapped={false} fog={false} /></mesh>}
       {mood === 'night' && <Stars n={400} radius={120} size={0.35} />}
       <directionalLight position={[6, 10, 6]} intensity={m.li} color={m.light} />
       <ambientLight intensity={mood === 'night' ? 0.15 : 0.25} />
       <Terrain color={m.grass} />
-      {mountains && <Mountains color={mood === 'night' ? '#20264a' : mood === 'blood' || mood === 'dusk' ? '#6a3a5a' : '#7d86a8'} snow={mood !== 'night'} />}
+      {mountains && <Mountains color={mood === 'night' ? '#1a2a6a' : mood === 'blood' || mood === 'dusk' || mood === 'sunset' ? '#7a3a6a' : '#5a6ac8'} snow={mood !== 'night'} />}
       {river && <River color={mood === 'night' ? '#2a4a8a' : P.river} />}
       {trees && (
         <>
@@ -69,7 +71,7 @@ export const Wheat: React.FC<{mood: Mood}> = ({mood}) => {
   const ref = React.useRef<THREE.InstancedMesh>(null);
   const n = 420;
   const r = rng(21);
-  const pts = useMemo(() => Array.from({length: n}, () => [r() * 7 - 3.5, r() * 4 - 3.2, 0.5 + r() * 0.35]), []);
+  const pts = useMemo(() => Array.from({length: n}, () => [r() * 9 - 4.5, r() * 3.5 - 4.6, 0.5 + r() * 0.35]), []);
   React.useLayoutEffect(() => {
     const d = new THREE.Object3D();
     pts.forEach(([x, z, h], i) => {
@@ -84,7 +86,7 @@ export const Wheat: React.FC<{mood: Mood}> = ({mood}) => {
   return (
     <instancedMesh ref={ref} args={[undefined as any, undefined as any, n]}>
       <coneGeometry args={[0.05, 1, 4]} />
-      <meshStandardMaterial color={mood === 'blood' ? '#e0a040' : '#d9b25a'} flatShading />
+      <meshStandardMaterial color={mood === 'blood' ? '#e0a040' : '#e8b84a'} flatShading />
     </instancedMesh>
   );
 };
@@ -143,40 +145,40 @@ export const Stage: React.FC<{expr?: 'smirk' | 'angry' | 'shock' | 'neutral' | '
   const showing = frame >= sign2At && sign2 ? sign2 : sign;
   const at = frame >= sign2At && sign2 ? sign2At : signAt;
   const cams = {
-    mid: {from: [0, 2.15, 6.6], to: [0, 2.1, 5.7], look: [0, 2.05, 0]},
+    mid: {from: [0, 2.2, 9.8], to: [0, 2.15, 8.8], look: [0, 2.0, 0]},
     close: {from: [0.3, 2.0, 4.6], to: [0.1, 2.0, 3.9], look: [0, 2.0, 0]},
     wide: {from: [0, 2.6, 8.8], to: [0, 2.4, 7.6], look: [0, 1.9, 0]},
   }[cam];
   return (
     <>
       <Cam from={cams.from} to={cams.to} look={cams.look} fov={40} />
-      <color attach="background" args={['#1e0f16']} />
-      <Glow position={[0, 3, -8]} size={16} color="#7a3a3a" opacity={0.35} />
-      <ambientLight intensity={0.18} />
-      <spotLight position={[0, 7, 3]} angle={0.42} penumbra={0.6} intensity={60} distance={20} color="#fff0e0" target-position={[0, 0, 0]} />
-      <pointLight position={[2, 2.5, 3]} intensity={4} color={P.teal} distance={8} />
+      <color attach="background" args={['#0c0103']} />
+      <Glow position={[0, 3, -8]} size={14} color="#b0101e" opacity={0.18} />
+      <ambientLight intensity={0.06} />
+      <spotLight position={[0, 7, 3]} angle={0.2} penumbra={0.4} intensity={22} distance={20} color="#ffe0c8" target-position={[0, 0, 0]} />
+      <pointLight position={[2, 2.5, 3]} intensity={2.5} color={P.teal} distance={8} />
       {/* light cone */}
-      <mesh position={[0, 4, 0.2]}><coneGeometry args={[1.9, 7.5, 32, 1, true]} /><meshBasicMaterial color="#fff1da" transparent opacity={0.05} side={THREE.DoubleSide} depthWrite={false} blending={THREE.AdditiveBlending} /></mesh>
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.01, 0]}><circleGeometry args={[1.8, 40]} /><meshBasicMaterial color="#3a2f3c" /></mesh>
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.005, 0]}><planeGeometry args={[40, 40]} /><meshStandardMaterial color="#2e1c22" /></mesh>
-      <Char position={[0, 0.25, -0.35]} skin="#e2b48d" robe="#3d3550" hair="short" hairColor="#7a4a2a" glasses expr={expr} tag="SKEPTIC" tagColor="#ffb3a6" armR={armR} />
+      <mesh position={[0, 4, 0.2]}><coneGeometry args={[1.9, 7.5, 32, 1, true]} /><meshBasicMaterial color="#ff9a7a" transparent opacity={0.03} side={THREE.DoubleSide} depthWrite={false} blending={THREE.AdditiveBlending} /></mesh>
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.01, 0]}><circleGeometry args={[1.3, 40]} /><meshBasicMaterial color="#6a0410" /></mesh>
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.005, 0]}><planeGeometry args={[40, 40]} /><meshStandardMaterial color="#1a0206" /></mesh>
+      <Char fillK={0.3} position={[0, 0.25, -0.35]} skin="#c08a5e" robe="#3d3550" hair="short" hairColor="#7a4a2a" glasses expr={expr} tag="SKEPTIC" tagColor="#ffb3a6" armR={armR} gesture={frame > signAt ? 'point' : 'none'} gestureT={Math.min(1, Math.max(0, (frame - signAt) / 8))} />
       {/* podium: round pedestal with teal neon ring (our design) */}
       <group position={[0, 0, 0.35]}>
-        <mesh position={[0, 0.55, 0]}><cylinderGeometry args={[0.62, 0.7, 1.1, 32]} /><meshStandardMaterial color="#2a2236" roughness={0.6} /></mesh>
+        <mesh position={[0, 0.55, 0]}><cylinderGeometry args={[0.62, 0.7, 1.1, 32]} /><meshStandardMaterial color="#3a0a14" roughness={0.6} /></mesh>
         <mesh position={[0, 1.1, 0]}><cylinderGeometry args={[0.66, 0.66, 0.06, 32]} /><meshStandardMaterial color="#3a3048" /></mesh>
         <mesh position={[0, 0.06, 0]}><torusGeometry args={[0.71, 0.03, 8, 48]} /><meshBasicMaterial color={P.teal} toneMapped={false} /></mesh>
         <mesh position={[0, 0.88, 0.69]}><boxGeometry args={[0.9, 0.03, 0.02]} /><meshBasicMaterial color={P.teal} toneMapped={false} /></mesh>
         <TextPlane lines={[{text: 'SKEPTIC', color: '#ff8a7a', size: 70}]} w={0.8} h={0.2} position={[0, 0.7, 0.71]} glow />
       </group>
       {showing && (
-        <group position={[0.15, 2.85 + drop(at), 0.1]} rotation={[0, 0, Math.sin((frame - at) / 7) * 0.03 * Math.max(0, 1 - (frame - at) / 30)]}>
+        <group scale={1.0} position={[0.12, 2.95 + drop(at), 0.1]} rotation={[0, 0, Math.sin((frame - at) / 7) * 0.03 * Math.max(0, 1 - (frame - at) / 30)]}>
           {[-0.8, 0.8].map((x) => (
             <mesh key={x} position={[x, 1.2, 0]}><cylinderGeometry args={[0.008, 0.008, 2.4, 4]} /><meshBasicMaterial color="#666" /></mesh>
           ))}
-          <mesh position={[0, 0, -0.04]}><boxGeometry args={[2.05, 0.95, 0.06]} /><meshStandardMaterial color="#141428" /></mesh>
+          <mesh position={[0, 0, -0.04]}><boxGeometry args={[2.05, 0.95, 0.06]} /><meshBasicMaterial color="#ffd27a" /></mesh>
           <TextPlane
-            lines={showing.map((s, i) => ({text: s, font: i === 0 ? '900 {s} Rubik' : '800 {s} Rubik', color: i === 0 ? P.amber : P.cyan, size: i === 0 ? 120 : 56}))}
-            w={2} h={0.9} px={300} bg={{color: '#141428', radius: 30, border: P.teal}} glow
+            lines={showing.map((s, i) => ({text: s, font: i === 0 ? '900 {s} Rubik' : '800 {s} Rubik', color: i === 0 ? '#2a0610' : '#7a0a1e', size: i === 0 ? 120 : 56}))}
+            w={2} h={0.9} px={300} bg={{color: '#ffd27a', radius: 30, border: '#3fe0d0'}} glow
           />
           <Glow position={[0, 0, -0.2]} size={3.2} color={P.ember} opacity={0.25} />
         </group>
@@ -193,12 +195,12 @@ export const Study: React.FC<{expr?: 'smirk' | 'neutral' | 'worried' | 'smile' |
     <>
       <color attach="background" args={['#120c18']} />
       <ambientLight intensity={0.25} color="#8a7aa8" />
-      <pointLight position={[0.9, 1.6, 0.9]} intensity={7 * flick} color="#ffb060" distance={7} />
+      <pointLight position={[0.9, 1.6, 0.9]} intensity={11 * flick} color="#ffa040" distance={8} />
       <pointLight position={[-0.6, 2.2, 2.4]} intensity={5} color="#ffd2a0" distance={7} />
       <pointLight position={[-1.5, 2.6, -1]} intensity={2.5} color={P.teal} distance={6} />
       {/* back wall planks */}
       {Array.from({length: 9}, (_, i) => (
-        <mesh key={i} position={[-4 + i, 2, -1.6]}><boxGeometry args={[0.96, 5, 0.1]} /><meshStandardMaterial color={i % 2 ? '#4a2f24' : '#53352a'} /></mesh>
+        <mesh key={i} position={[-4 + i, 2, -1.6]}><boxGeometry args={[0.96, 5, 0.1]} /><meshStandardMaterial color={i % 2 ? '#7a3418' : '#8a3e1c'} /></mesh>
       ))}
       {/* round window with starry sky + moon (our design) */}
       <group position={[-1.1, 2.75, -1.5]}>
@@ -219,7 +221,7 @@ export const Study: React.FC<{expr?: 'smirk' | 'neutral' | 'worried' | 'smile' |
           <mesh key={i} position={[-0.65 + i * 0.24, 0.27, 0]}><boxGeometry args={[0.2, 0.5 + (i % 3) * 0.06, 0.32]} /><meshStandardMaterial color={c} /></mesh>
         ))}
       </group>
-      <Char position={[0, 0.05, -0.55]} skin={P.skinB} robe="#d9a441" hair="short" glasses expr={expr} look={look} armL={0.9} armR={-0.9} bob={2} />
+      <Char position={[0, 0.05, -0.55]} skin={P.skinB} robe="#d9a441" hair="short" glasses expr={expr} look={look + Math.sin(frame / 20) * 0.15} armL={0.9} armR={-0.9} bob={2} gesture={expr === 'smirk' || expr === 'smile' ? 'point' : 'open'} gestureT={0.55 + Math.sin(frame / 11) * 0.25} />
       {/* desk */}
       <group position={[0, 0, 0.35]}>
         <mesh position={[0, 1.0, 0]}><boxGeometry args={[2.6, 0.12, 1.2]} /><meshStandardMaterial color="#6a3f26" /></mesh>
@@ -244,12 +246,12 @@ export const Study: React.FC<{expr?: 'smirk' | 'neutral' | 'worried' | 'smile' |
 };
 
 // =============== DATA SPACE ===============
-export const DataSpace: React.FC<{children?: React.ReactNode; tint?: string}> = ({children, tint = '#1c0c16'}) => (
+export const DataSpace: React.FC<{children?: React.ReactNode; tint?: string}> = ({children, tint = '#16020a'}) => (
   <>
     <color attach="background" args={[tint]} />
     <Stars n={420} radius={50} size={0.14} />
-    <Glow position={[-6, 5, -20]} size={26} color="#8a3a2a" opacity={0.22} />
-    <Glow position={[7, -4, -22]} size={24} color="#6a2a4a" opacity={0.2} />
+    <Glow position={[-6, 5, -20]} size={26} color="#a01a3a" opacity={0.14} />
+    <Glow position={[7, -4, -22]} size={24} color="#5a1a8a" opacity={0.12} />
     <Motes area={[10, 8, 6]} z={-3} color={P.cyan} n={50} size={0.02} />
     <ambientLight intensity={0.6} />
     {children}
@@ -310,7 +312,7 @@ export const FamilyTree: React.FC<{growth?: number; highlight?: 'three' | 'all' 
     return {ids, tip: cur};
   }, [tree]);
   const youLeaf = tree.filter((b) => b.depth === 5).sort((p, q) => Math.abs(p.b.x - 0.7) + Math.abs(p.b.y - 2.2) - (Math.abs(q.b.x - 0.7) + Math.abs(q.b.y - 2.2)))[0];
-  const base = new THREE.Color(P.amber), redC = new THREE.Color('#ff3b3b'), cyanC = new THREE.Color(P.cyan);
+  const base = new THREE.Color('#dc760c'), redC = new THREE.Color('#ff3b3b'), cyanC = new THREE.Color(P.cyan);
   return (
     <group position={[0, 0.7, 0]}>
       {tree.map((br) => {
@@ -438,11 +440,11 @@ export const Eden: React.FC<{children?: React.ReactNode; serpent?: boolean; rays
   }, []);
   return (
     <>
-      <Sky top="#7fd0ff" bottom="#fff1c9" />
+      <Sky top="#1e96f0" bottom="#f6d880" />
       <fog attach="fog" args={['#f6f0c8', 20, 80]} />
-      <hemisphereLight args={['#fff6d0', '#3a6a2a', 1.3]} />
-      <directionalLight position={[2, 12, 4]} intensity={2.6} color="#fff4d6" />
-      <Terrain color="#6fbf3f" amp={1.0} seed={8} />
+      <hemisphereLight args={['#fff2c0', '#2a5a1a', 0.65]} />
+      <directionalLight position={[2, 12, 4]} intensity={1.5} color="#fff0c8" />
+      <Terrain color="#2f9a10" amp={1.0} seed={8} />
       <Mountains color="#8fa0c8" />
       <River z={-5} color="#4cc3ee" />
       {/* the tree of knowledge */}
@@ -468,7 +470,7 @@ export const Eden: React.FC<{children?: React.ReactNode; serpent?: boolean; rays
       {[-1.6, -0.4, 0.9, 2.0].map((x, i) => (
         <mesh key={i} position={[x, 6, -1.5 + i * 0.4]} rotation={[0.15, 0, 0.35 - i * 0.05]}>
           <coneGeometry args={[0.9 + i * 0.15, 14, 16, 1, true]} />
-          <meshBasicMaterial color="#fff6c8" transparent opacity={0.07 * rays * (1 + Math.sin(frame / 25 + i) * 0.25)} side={THREE.DoubleSide} depthWrite={false} blending={THREE.AdditiveBlending} />
+          <meshBasicMaterial color="#fff0a0" transparent opacity={0.05 * rays * (1 + Math.sin(frame / 25 + i) * 0.25)} side={THREE.DoubleSide} depthWrite={false} blending={THREE.AdditiveBlending} />
         </mesh>
       ))}
       {/* flowers */}
@@ -489,11 +491,11 @@ export const Village: React.FC<{children?: React.ReactNode}> = ({children}) => {
   const frame = useCurrentFrame();
   return (
     <>
-      <Sky top="#3a2a5a" bottom="#ffb070" />
+      <Sky top="#2a1e4a" bottom="#d88a50" />
       <fog attach="fog" args={['#e0906a', 12, 45]} />
-      <hemisphereLight args={['#ffd8b0', '#4a2a20', 0.9]} />
-      <directionalLight position={[-4, 6, 6]} intensity={2.2} color="#ffc890" />
-      <mesh rotation={[-Math.PI / 2, 0, 0]}><planeGeometry args={[60, 60]} /><meshStandardMaterial color="#b88a5a" /></mesh>
+      <hemisphereLight args={['#f0c090', '#3a1a10', 0.3]} />
+      <directionalLight position={[-4, 6, 6]} intensity={1.0} color="#ffb880" />
+      <mesh rotation={[-Math.PI / 2, 0, 0]}><planeGeometry args={[60, 60]} /><meshStandardMaterial color="#8a6040" /></mesh>
       {/* stone houses */}
       {[[-3.2, -3, 2.2], [3.4, -3.5, 2.6], [-4.5, -9, 3], [4.8, -10, 3.4], [0, -15, 4]].map(([x, z, h], i) => (
         <group key={i} position={[x, 0, z]}>
@@ -510,7 +512,7 @@ export const Village: React.FC<{children?: React.ReactNode}> = ({children}) => {
         {[[-0.5, 1.02], [0, 1.02], [0.5, 1.02]].map(([x, y], i) => <mesh key={i} position={[x, y, 0]}><sphereGeometry args={[0.12, 10, 8]} /><meshStandardMaterial color={['#e0402f', '#ffb040', '#7ac040'][i]} /></mesh>)}
       </group>
       <Motes area={[8, 4, 6]} z={-2} color="#ffd8a0" n={40} size={0.02} />
-      <Glow position={[0, 3.5, -12]} size={14} color="#ffb070" opacity={0.35 + Math.sin(frame / 40) * 0.03} />
+      <Glow position={[0, 3.5, -12]} size={14} color="#ff9050" opacity={0.2 + Math.sin(frame / 40) * 0.02} />
       {children}
     </>
   );
@@ -519,12 +521,12 @@ export const Village: React.FC<{children?: React.ReactNode}> = ({children}) => {
 // =============== EVE AT DUSK ===============
 export const DuskGraves: React.FC<{children?: React.ReactNode}> = ({children}) => (
   <>
-    <Sky top="#3a2060" bottom="#ff9a60" />
-    <fog attach="fog" args={['#c07a6a', 14, 60]} />
-    <hemisphereLight args={['#c8a0e0', '#3a2030', 0.9]} />
-    <directionalLight position={[-6, 4, -4]} intensity={2.0} color="#ff9a5a" />
+    <Sky top="#6a3ab8" bottom="#ff8a40" />
+    <fog attach="fog" args={['#e8805a', 14, 60]} />
+    <hemisphereLight args={['#f0b0ff', '#7a4a18', 2.7]} />
+    <directionalLight position={[-6, 4, -4]} intensity={3.4} color="#ffa060" />
     <pointLight position={[0.6, 2.0, 3.2]} intensity={8} color="#ffc89a" distance={8} />
-    <Terrain color="#7a7a3a" amp={1.2} seed={12} />
+    <Terrain color="#9a8a2a" amp={1.2} seed={12} />
     <Mountains color="#5a3a6a" snow={false} />
     {/* two stone cairns */}
     <Rocks position={[1.3, 0, -0.8]} n={7} seed={8} color="#6a6070" />

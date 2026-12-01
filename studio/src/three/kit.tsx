@@ -144,17 +144,33 @@ export const TextPlane: React.FC<{
 
 // ---------- characters ----------
 export type Expr = 'neutral' | 'smile' | 'worried' | 'sad' | 'shock' | 'smirk' | 'angry';
+export type Gesture = 'none' | 'wave' | 'point' | 'armsUp' | 'headHands' | 'open' | 'shrug' | 'hold' | 'fist';
+
+/** Clean, evenly-lit material: self-fill keeps faces/robes from going muddy in shadow (reference look). */
+export const FillCtx = React.createContext(1);
+const CM: React.FC<{color: string; fill?: number; rough?: number; side?: THREE.Side}> = ({color, fill = 0.38, rough = 0.75, side}) => {
+  const k = React.useContext(FillCtx);
+  return <meshStandardMaterial color={color} emissive={color} emissiveIntensity={fill * k} roughness={rough} metalness={0} side={side} />;
+};
+
 export const Char: React.FC<{
   position?: number[]; rotY?: number; scale?: number;
   skin?: string; robe?: string; sash?: string; hair?: 'short' | 'long' | 'bald' | 'cap'; hairColor?: string; beard?: boolean;
   tag?: string; tagColor?: string; expr?: Expr; look?: number; armL?: number; armR?: number; sweat?: boolean;
   bob?: number; baby?: boolean; headTilt?: number; blink?: boolean; glasses?: boolean; glow?: number;
+  walk?: number; gesture?: Gesture; gestureT?: number; fall?: number; jump?: number; fillK?: number;
 }> = ({
   position = [0, 0, 0], rotY = 0, scale = 1, skin = P.skinA, robe = '#7a4b2a', sash, hair = 'short', hairColor = P.hair, beard,
   tag, tagColor = '#f5e6c8', expr = 'neutral', look = 0, armL = 0.25, armR = -0.25, sweat, bob = 0, baby, headTilt = 0, blink, glasses, glow = 0,
+  walk = 0, gesture = 'none', gestureT = 1, fall = 0, jump = 0, fillK = 1,
 }) => {
+  const FK = React.useContext(FillCtx) * fillK;
   const frame = useCurrentFrame();
-  const breathe = Math.sin(frame / 14 + bob * 3) * 0.015;
+  const ph = frame * 0.32 * Math.max(1, walk) + bob * 2;          // walk phase
+  const stride = Math.min(1, walk);
+  const step = Math.sin(ph) * 0.55 * stride;
+  const hop = jump > 0 ? Math.abs(Math.sin(frame / 6 + bob)) * 0.25 * jump : 0;
+  const breathe = Math.sin(frame / 14 + bob * 3) * 0.015 + Math.abs(Math.sin(ph)) * 0.06 * stride + hop;
   const blinkNow = blink !== false && (frame + 40 + Math.round(bob * 37)) % 97 < 3;
   const brow: Record<Expr, [number, number, number]> = {
     neutral: [0, 0, 0], smile: [0.05, 0.1, -0.1], worried: [0.04, 0.35, -0.35], sad: [0, 0.3, -0.3],
@@ -172,68 +188,94 @@ export const Char: React.FC<{
     () => (tag ? textTexture([{text: tag, font: '800 {s} Rubik', color: '#2b1a12', size: 70}], 360, 120, {color: tagColor, radius: 56, border: '#2b1a12'}) : null),
     [tag, tagColor],
   );
+  // arm angles: [z, x] per side (z: outward/up, x: forward)
+  const g = Math.max(0, Math.min(1, gestureT));
+  const sway = (s: number) => Math.sin(frame / 13 + s + bob) * 0.09;
+  const base = (s: number, a: number): [number, number] => [a + s * 0.35 + sway(s), Math.sin(frame / 23 + s + bob) * 0.12 - s * step * 0.8 * 0];
+  const armPose = (s: number, a: number): [number, number] => {
+    const [bz, bx] = base(s, a);
+    const walkSwing = -Math.sin(ph) * 0.6 * stride * s;              // opposite to legs
+    let tz = bz, tx = bx + walkSwing;
+    const right = s > 0;
+    switch (gesture) {
+      case 'wave': if (right) { tz = 2.5 + Math.sin(frame / 3) * 0.35; tx = 0; } break;
+      case 'point': if (right) { tz = 0.5; tx = -1.45; } break;
+      case 'armsUp': tz = s * 2.55 + Math.sin(frame / 5 + s) * 0.12; tx = 0; break;
+      case 'headHands': tz = s * 2.25; tx = -0.55; break;
+      case 'open': tz = s * 1.25 + Math.sin(frame / 10) * 0.05; tx = -0.35; break;
+      case 'shrug': tz = s * 1.0; tx = -0.6; break;
+      case 'hold': tz = s * 0.55; tx = -1.0 + Math.sin(frame / 9) * 0.12; break;
+      case 'fist': if (right) { tz = 2.2 + Math.sin(frame / 2.5) * 0.25; tx = -0.4; } break;
+    }
+    return [bz + (tz - bz) * g, bx + walkSwing + (tx - bx - walkSwing) * g];
+  };
+  const fallRot = -Math.PI / 2 * Math.min(1, fall);
   return (
+    <FillCtx.Provider value={FK}>
     <group position={position as any} rotation={[0, rotY, 0]} scale={scale}>
-      <group position={[0, breathe, 0]}>
-        {/* legs */}
-        {[-0.14, 0.14].map((x) => (
-          <group key={x}>
-            <mesh position={[x, 0.22, 0]}><cylinderGeometry args={[0.03, 0.03, 0.44, 6]} /><meshStandardMaterial color="#3a2416" /></mesh>
-            <mesh position={[x, 0.02, 0.04]}><sphereGeometry args={[0.07, 10, 8]} /><meshStandardMaterial color="#3a2416" /></mesh>
+      <group position={[0, breathe, -0.0]} rotation={[fallRot, 0, 0]}>
+        {/* legs (swing when walking) */}
+        {[-0.14, 0.14].map((x, i) => (
+          <group key={x} position={[x, 0.44, 0]} rotation={[(i ? 1 : -1) * step, 0, 0]}>
+            <mesh position={[0, -0.22, 0]}><cylinderGeometry args={[0.03, 0.03, 0.44, 6]} /><CM color="#3a2416" fill={0.15} /></mesh>
+            <mesh position={[0, -0.42, 0.04]}><sphereGeometry args={[0.07, 10, 8]} /><CM color="#3a2416" fill={0.15} /></mesh>
           </group>
         ))}
         {/* robe body */}
         <mesh position={[0, 0.78, 0]}>
-          <cylinderGeometry args={[0.24, 0.36, 0.78, 14]} />
-          <meshStandardMaterial color={robe} roughness={0.85} />
+          <cylinderGeometry args={[0.24, 0.36, 0.78, 20]} />
+          <CM color={robe} fill={0.26} />
         </mesh>
         {sash && (
           <mesh position={[0, 0.8, 0.0]} rotation={[0, 0, 0.75]}>
             <torusGeometry args={[0.3, 0.035, 6, 24, Math.PI * 0.55]} />
-            <meshStandardMaterial color={sash} />
+            <CM color={sash} />
           </mesh>
         )}
         {/* belt (our detail) */}
-        <mesh position={[0, 0.66, 0]}><torusGeometry args={[0.305, 0.025, 6, 24]} /><meshStandardMaterial color="#3b2414" /></mesh>
+        <mesh position={[0, 0.66, 0]}><torusGeometry args={[0.305, 0.025, 6, 24]} /><CM color="#3b2414" fill={0.2} /></mesh>
         {/* arms */}
-        {[[-1, armL], [1, armR]].map(([side, a]) => (
-          <group key={side} position={[0.27 * side, 1.08, 0]} rotation={[Math.sin(frame / 23 + side + bob) * 0.12, 0, a + side * 0.35 + Math.sin(frame / 13 + side + bob) * 0.09]}>
-            <mesh position={[0, -0.25, 0]}><cylinderGeometry args={[0.025, 0.025, 0.5, 6]} /><meshStandardMaterial color="#3a2416" /></mesh>
-            <mesh position={[0, -0.52, 0]}><sphereGeometry args={[0.055, 10, 8]} /><meshStandardMaterial color={skin} /></mesh>
-          </group>
-        ))}
+        {[[-1, armL], [1, armR]].map(([side, a]) => {
+          const [z, x] = armPose(side, a);
+          return (
+            <group key={side} position={[0.27 * side, 1.08, 0]} rotation={[x, 0, z]}>
+              <mesh position={[0, -0.25, 0]}><cylinderGeometry args={[0.028, 0.028, 0.5, 6]} /><CM color="#3a2416" fill={0.15} /></mesh>
+              <mesh position={[0, -0.52, 0]}><sphereGeometry args={[0.06, 12, 10]} /><CM color={skin} fill={0.42} /></mesh>
+            </group>
+          );
+        })}
         {baby && (
-          <group position={[0, 0.98, 0.32]} rotation={[0, 0, 0.25]}>
-            <mesh><capsuleGeometry args={[0.13, 0.32, 6, 12]} /><meshStandardMaterial color="#fbf3e6" /></mesh>
-            <mesh position={[0.05, 0.27, 0.02]}><sphereGeometry args={[0.11, 14, 12]} /><meshStandardMaterial color={P.skinC} /></mesh>
+          <group position={[0, 0.98, 0.32]} rotation={[0, 0, 0.25 + Math.sin(frame / 10) * 0.12]}>
+            <mesh><capsuleGeometry args={[0.13, 0.32, 6, 12]} /><CM color="#fbf3e6" fill={0.35} /></mesh>
+            <mesh position={[0.05, 0.27, 0.02]}><sphereGeometry args={[0.11, 14, 12]} /><CM color={P.skinC} fill={0.42} /></mesh>
           </group>
         )}
         {/* neck + head */}
-        <mesh position={[0, 1.22, 0]}><cylinderGeometry args={[0.04, 0.05, 0.12, 8]} /><meshStandardMaterial color={skin} /></mesh>
-        <group position={[0, 1.62, 0]} rotation={[Math.sin(frame / 17 + bob) * 0.05, look + Math.sin(frame / 29 + bob * 2) * 0.08, headTilt + Math.sin(frame / 21 + bob) * 0.04]}>
-          <mesh><sphereGeometry args={[0.43, 32, 24]} /><meshStandardMaterial color={skin} roughness={0.6} /></mesh>
+        <mesh position={[0, 1.22, 0]}><cylinderGeometry args={[0.04, 0.05, 0.12, 8]} /><CM color={skin} fill={0.42} /></mesh>
+        <group position={[0, 1.62, 0]} rotation={[Math.sin(frame / 17 + bob) * 0.05, look + Math.sin(frame / 29 + bob * 2) * 0.08, headTilt + Math.sin(frame / 21 + bob) * 0.04 + Math.sin(ph) * 0.05 * stride]}>
+          <mesh><sphereGeometry args={[0.43, 40, 30]} /><CM color={skin} fill={0.36} rough={0.55} /></mesh>
           {hair === 'short' && (
-            <mesh position={[0, 0.12, -0.04]} rotation={[-0.35, 0, 0]}><sphereGeometry args={[0.44, 28, 16, 0, Math.PI * 2, 0, Math.PI * 0.42]} /><meshStandardMaterial color={hairColor} /></mesh>
+            <mesh position={[0, 0.12, -0.04]} rotation={[-0.35, 0, 0]}><sphereGeometry args={[0.44, 32, 16, 0, Math.PI * 2, 0, Math.PI * 0.42]} /><CM color={hairColor} fill={0.25} /></mesh>
           )}
           {hair === 'long' && (
             <>
-              <mesh position={[0, 0.06, -0.06]} rotation={[-0.2, 0, 0]}><sphereGeometry args={[0.46, 28, 16, 0, Math.PI * 2, 0, Math.PI * 0.5]} /><meshStandardMaterial color={hairColor} /></mesh>
-              <mesh position={[0, -0.18, -0.16]}><cylinderGeometry args={[0.4, 0.34, 0.6, 18, 1, true, Math.PI * 0.55, Math.PI * 0.9]} /><meshStandardMaterial color={hairColor} side={THREE.DoubleSide} /></mesh>
+              <mesh position={[0, 0.06, -0.06]} rotation={[-0.2, 0, 0]}><sphereGeometry args={[0.46, 32, 16, 0, Math.PI * 2, 0, Math.PI * 0.5]} /><CM color={hairColor} fill={0.25} /></mesh>
+              <mesh position={[0, -0.18, -0.16]}><cylinderGeometry args={[0.4, 0.34, 0.6, 18, 1, true, Math.PI * 0.55, Math.PI * 0.9]} /><CM color={hairColor} fill={0.25} side={THREE.DoubleSide} /></mesh>
             </>
           )}
           {hair === 'cap' && (
-            <mesh position={[0, 0.2, 0]}><sphereGeometry args={[0.45, 24, 12, 0, Math.PI * 2, 0, Math.PI * 0.32]} /><meshStandardMaterial color="#efe6d6" /></mesh>
+            <mesh position={[0, 0.2, 0]}><sphereGeometry args={[0.45, 24, 12, 0, Math.PI * 2, 0, Math.PI * 0.32]} /><CM color="#efe6d6" /></mesh>
           )}
           {beard && (
-            <mesh position={[0, -0.16, 0.06]} rotation={[0.25, 0, 0]}><sphereGeometry args={[0.4, 24, 14, Math.PI * 1.15, Math.PI * 0.7, Math.PI * 0.45, Math.PI * 0.4]} /><meshStandardMaterial color={hairColor} side={THREE.DoubleSide} /></mesh>
+            <mesh position={[0, -0.16, 0.06]} rotation={[0.25, 0, 0]}><sphereGeometry args={[0.4, 24, 14, Math.PI * 1.15, Math.PI * 0.7, Math.PI * 0.45, Math.PI * 0.4]} /><CM color={hairColor} fill={0.25} side={THREE.DoubleSide} /></mesh>
           )}
           {/* eyes */}
           {[-0.15, 0.15].map((x) => (
             <group key={x} position={[x, 0.05, 0.37]}>
-              <mesh scale={[1, blinkNow ? 0.12 : expr === 'shock' ? 1.25 : 1, 0.6]}><sphereGeometry args={[0.085, 16, 12]} /><meshStandardMaterial color="#fffaf2" /></mesh>
+              <mesh scale={[1, blinkNow ? 0.12 : expr === 'shock' ? 1.25 : 1, 0.6]}><sphereGeometry args={[0.085, 16, 12]} /><meshBasicMaterial color="#fffaf2" /></mesh>
               {!blinkNow && <mesh position={[0, 0, 0.05]}><sphereGeometry args={[0.042, 12, 10]} /><meshBasicMaterial color="#1a0f0a" /></mesh>}
               {!blinkNow && <mesh position={[0.015, 0.02, 0.085]}><sphereGeometry args={[0.012, 6, 6]} /><meshBasicMaterial color="#ffffff" /></mesh>}
-              <mesh position={[0, 0.13 + by, 0.02]} rotation={[0, 0, x < 0 ? bl : br]}><boxGeometry args={[0.15, 0.03, 0.03]} /><meshStandardMaterial color="#1f130c" /></mesh>
+              <mesh position={[0, 0.13 + by, 0.02]} rotation={[0, 0, x < 0 ? bl : br]}><boxGeometry args={[0.15, 0.03, 0.03]} /><meshBasicMaterial color="#1f130c" /></mesh>
             </group>
           ))}
           {/* mouth */}
@@ -243,13 +285,13 @@ export const Char: React.FC<{
           </mesh>
           {/* cheeks (our detail) */}
           {[-0.25, 0.25].map((x) => (
-            <mesh key={x} position={[x, -0.06, 0.33]}><circleGeometry args={[0.055, 12]} /><meshBasicMaterial color="#d9735a" transparent opacity={0.35} /></mesh>
+            <mesh key={x} position={[x, -0.06, 0.33]}><circleGeometry args={[0.055, 12]} /><meshBasicMaterial color="#e0705a" transparent opacity={0.4} /></mesh>
           ))}
           {glasses && [-0.15, 0.15].map((x) => (
-            <mesh key={'g' + x} position={[x, 0.05, 0.42]}><torusGeometry args={[0.1, 0.014, 6, 20]} /><meshStandardMaterial color="#1b1b22" /></mesh>
+            <mesh key={'g' + x} position={[x, 0.05, 0.42]}><torusGeometry args={[0.1, 0.014, 6, 20]} /><meshBasicMaterial color="#1b1b22" /></mesh>
           ))}
           {sweat && (
-            <mesh position={[0.36, 0.18, 0.18]} scale={[0.6, 1, 0.6]}><sphereGeometry args={[0.06, 10, 8]} /><meshStandardMaterial color="#bfe9ff" emissive="#6fd0ff" emissiveIntensity={0.4} /></mesh>
+            <mesh position={[0.36, 0.18, 0.18]} scale={[0.6, 1, 0.6]}><sphereGeometry args={[0.06, 10, 8]} /><meshBasicMaterial color="#bfe9ff" /></mesh>
           )}
         </group>
         {tagTex && (
@@ -261,6 +303,7 @@ export const Char: React.FC<{
       </group>
       {glow > 0 && <Glow position={[0, 1.2, -0.3]} size={3.2} color={P.amber} opacity={0.55 * glow} />}
     </group>
+    </FillCtx.Provider>
   );
 };
 

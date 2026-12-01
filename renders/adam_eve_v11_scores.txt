@@ -1,0 +1,30 @@
+== Per-scene color (reference vs ours)
+scene       sat ref/ours  bright ref/ours  contrast ref/ours  score
+field       0.50/ 0.53      0.52/ 0.57       0.164/ 0.179   8.3
+stage       0.88/ 0.68      0.16/ 0.24       0.278/ 0.194   3.1
+cain_dusk   0.72/ 0.70      0.56/ 0.54       0.144/ 0.145   9.1
+night       0.83/ 0.77      0.29/ 0.33       0.137/ 0.133   8.0
+study       0.70/ 0.72      0.40/ 0.41       0.150/ 0.162   9.4
+data        0.73/ 0.74      0.30/ 0.33       0.229/ 0.195   8.3
+eden        0.47/ 0.46      0.54/ 0.55       0.258/ 0.258   9.5
+dusk        0.71/ 0.66      0.56/ 0.51       0.138/ 0.134   8.4
+village     0.62/ 0.68      0.39/ 0.39       0.148/ 0.143   8.2
+
+== Overall
+factor                                  reference       ours  score
+Hook: first cut timing                       5.4s       4.6s   8.7
+Hook: first-frame saturation                 0.50       0.54   9.1
+Shot length (mean)                          3.40s      3.35s   9.8
+Cuts per minute                              17.3       17.3  10.0
+Camera motion: slow drift share               77%        70%   8.2
+Camera motion: fast moves share              2.5%       3.6%   8.6
+Saturation (avg)                             0.66       0.65   9.8
+Brightness (avg)                             0.41       0.43   9.3
+Warm-color share                              69%        64%   8.7
+Whole screen used (non-black area)            67%        74%   7.7
+Visual detail / busyness                    0.038      0.039   9.6
+Sound hits per minute (booms/thuds)          34.0       39.8   8.3
+Loudness (integrated LUFS)                  -14.4      -14.5   9.8
+Music bed under voice (p50-p5 dB)             8.2        5.5   7.3
+
+SFX hits/min (ours): 63.5; distinct sound types: 15
