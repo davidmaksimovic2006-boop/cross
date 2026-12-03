@@ -31,6 +31,8 @@ export const lerp3 = (a: number[], b: number[], t: number) => a.map((v, i) => v 
 
 /** Duration of the current shot (useVideoConfig() inside a Sequence returns the whole video's length). */
 export const ShotDur = React.createContext<number | null>(null);
+/** Camera distance multiplier (used to reframe the same scene for a vertical 9:16 frame). */
+export const CamK = React.createContext(1);
 export const useShotT = () => {
   const frame = useCurrentFrame();
   const cfg = useVideoConfig();
@@ -46,6 +48,7 @@ export const Cam: React.FC<{
   from: number[]; to?: number[]; look?: number[]; lookTo?: number[]; fov?: number; fovTo?: number; shake?: number; orbit?: number;
 }> = ({from, to, look = [0, 1, 0], lookTo, fov = 40, fovTo, shake = 0, orbit = 0.18}) => {
   const {camera} = useThree();
+  const camK = React.useContext(CamK);
   const {t, frame} = useShotT();
   const k = ease(t);
   useLayoutEffect(() => {
@@ -56,7 +59,8 @@ export const Cam: React.FC<{
     // slight orbit around the look point for constant parallax (reference camera is never still)
     const ang = orbit * (k - 0.5);
     const dx = p0[0] - l0[0], dz = p0[2] - l0[2];
-    const p = [l0[0] + dx * Math.cos(ang) - dz * Math.sin(ang), p0[1], l0[2] + dx * Math.sin(ang) + dz * Math.cos(ang)];
+    const pr = [l0[0] + dx * Math.cos(ang) - dz * Math.sin(ang), p0[1], l0[2] + dx * Math.sin(ang) + dz * Math.cos(ang)];
+    const p = pr.map((v, i) => l0[i] + (v - l0[i]) * camK);
     const s = shake ? [Math.sin(frame * 1.7) * shake, Math.cos(frame * 2.3) * shake, 0] : [0, 0, 0];
     camera.position.set(p[0] + s[0], p[1] + s[1], p[2]);
     const l = lerp3(look, lookTo ?? look, k);

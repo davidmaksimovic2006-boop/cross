@@ -3,7 +3,7 @@ import {AbsoluteFill, Sequence, Audio, staticFile, useCurrentFrame, interpolate}
 import {ThreeCanvas} from '@remotion/three';
 import * as THREE from 'three';
 import words from '../data/words3.json';
-import {Cam, Char, P, QMark, Glow, prog, ShotDur} from './three/kit';
+import {Cam, Char, P, QMark, Glow, prog, ShotDur, CamK} from './three/kit';
 import {Valley} from './three/sets';
 import {SkyBeam, Heart, House} from './three/sets2';
 import {
@@ -44,14 +44,16 @@ const At: React.FC<{from: number; children: (f: number) => React.ReactNode}> = (
   return <>{children(f - from)}</>;
 };
 /** pop-in scale for an object that appears on its word */
+/** compress horizontal layout for the vertical 9:16 frame */
+const sx = (v: boolean, x: number, k = 0.5) => (v ? x * k : x);
 const pop = (f: number, at: number) => interpolate(f, [at, at + 6, at + 10], [0, 1.12, 1], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'});
 
 type L = (t: number) => number;
-type Shot = {s: number; e: number; scene: (L: L) => React.ReactNode; vignette?: number};
+type Shot = {s: number; e: number; scene: (L: L, v: boolean) => React.ReactNode; vignette?: number};
 
-const Canvas: React.FC<{children: React.ReactNode}> = ({children}) => (
-  <ThreeCanvas width={W3} height={H3} camera={{fov: 32, position: [0, 2, 8], near: 0.05, far: 500}} gl={{antialias: true, toneMapping: THREE.NoToneMapping}}>
-    {children}
+const Canvas: React.FC<{children: React.ReactNode; v?: boolean}> = ({children, v}) => (
+  <ThreeCanvas width={v ? 1080 : W3} height={v ? 1920 : H3} camera={{fov: v ? 50 : 32, position: [0, 2, 8], near: 0.05, far: 500}} gl={{antialias: true, toneMapping: THREE.NoToneMapping}}>
+    <CamK.Provider value={v ? 1.35 : 1}>{children}</CamK.Provider>
   </ThreeCanvas>
 );
 
@@ -66,27 +68,27 @@ const Lights: React.FC<{warm?: string; k?: number}> = ({warm = '#fff0d4', k = 1}
 export const SHOTS3: Shot[] = [
   // ===== HOOK (one continuous scene, slow push-in, no cuts) =====
   // "Jesus ate fish after He rose from the dead. So what will your body be like in heaven?"
-  {s: 0, e: cut('most people'), scene: (L) => (
+  {s: 0, e: cut('most people'), scene: (L, v) => (
     <At from={0}>{(f) => {
       const fish = L(w('fish')), rose = L(w('rose')), body = L(w('your body')), heaven = L(w('heaven'));
       return (
         <Valley mood="dusk" sheep={false} river={false}>
           <Cam from={[0, 1.7, 4.5]} to={[0.12, 1.68, 3.9]} look={[-0.3, 1.35, -0.6]} orbit={0.04} />
           {/* the open tomb behind him: the twist */}
-          <Tomb position={[-2.5, 0, -3.6]} open={prog(f, rose - 4, rose + 26)} scale={1.0} />
+          <Tomb position={[v ? -0.9 : -2.5, 0, v ? -4.6 : -3.6]} open={prog(f, rose - 4, rose + 26)} scale={1.0} />
           <Table position={[0, 0, 0.6]} w={2.4} d={1.2} />
           <Plate position={[0.15, 0.98, 0.7]} />
           <group scale={pop(f, fish)}><Fish position={[0.15, 1.1, 0.7]} scale={0.7} rot={[0, 0.3, 0]} /></group>
           <Char position={[0.15, 0, -0.1]} {...JESUS} expr="smile" gesture="hold" gestureT={prog(f, fish, fish + 10)} glow={0.6} blink={false} />
-          {f >= body - 4 && <Char position={[1.75, 0, 0.9]} {...YOU} rotY={-0.5} walk={f < body + 20 ? 1 : 0} expr="shock" gesture="hold" gestureT={prog(f, body + 10, body + 18)} scale={pop(f, body - 4) * 0.95} />}
-          {f >= heaven - 2 && <SkyBeam position={[1.75, 0, 0.9]} radius={0.8} opacity={0.15 * prog(f, heaven - 2, heaven + 12)} />}
+          {f >= body - 4 && <Char position={[v ? 0.5 : 1.75, 0, v ? 1.2 : 0.9]} {...YOU} rotY={-0.5} walk={f < body + 20 ? 1 : 0} expr="shock" gesture="hold" gestureT={prog(f, body + 10, body + 18)} scale={pop(f, body - 4) * 0.95} />}
+          {f >= heaven - 2 && <SkyBeam position={[v ? 0.5 : 1.75, 0, v ? 1.2 : 0.9]} radius={0.8} opacity={0.15 * prog(f, heaven - 2, heaven + 12)} />}
         </Valley>
       );
     }}</At>
   ), vignette: 0.45},
 
   // "Most people picture heaven as spirits floating on clouds. But that picture isn't from the Bible."
-  {s: cut('most people'), e: cut('and one meal'), scene: (L) => (
+  {s: cut('most people'), e: cut('and one meal'), scene: (L, v) => (
     <At from={0}>{(f) => {
       const ppl = L(w('people')), pic1 = L(w('picture')), sp = L(w('spirits')), cl = L(w('clouds')), pic2 = L(w('picture', 2)), bib = L(w('bible'));
       const back = prog(f, pic2 - 4, pic2 + 16);
@@ -124,7 +126,7 @@ export const SHOTS3: Shot[] = [
   )},
 
   // "And one meal proves it. It's Sunday night. Three days after the cross."
-  {s: cut('and one meal'), e: cut('the disciples'), scene: (L) => (
+  {s: cut('and one meal'), e: cut('the disciples'), scene: (L, v) => (
     <At from={0}>{(f) => {
       const meal = L(w('meal')), night = L(w('night')), cross = L(w('cross'));
       return (
@@ -145,7 +147,7 @@ export const SHOTS3: Shot[] = [
   )},
 
   // "The disciples are hiding behind locked doors. Then Jesus is standing in the room."
-  {s: cut('the disciples'), e: cut('they freeze'), scene: (L) => (
+  {s: cut('the disciples'), e: cut('they freeze'), scene: (L, v) => (
     <At from={0}>{(f) => {
       const lock = L(w('locked')), jesus = L(w('jesus', 2));
       return (
@@ -156,16 +158,16 @@ export const SHOTS3: Shot[] = [
           <Cam from={[-0.6, 2.0, 6.8]} to={[-0.4, 1.9, 6.0]} look={[-0.6, 1.3, -1]} />
           <Room lock={prog(f, lock - 2, lock + 8)} warm={prog(f, jesus - 4, jesus + 10)} />
           {DISC.map((d, i) => (
-            <Char key={i} position={[-3.4 + i * 0.75, 0, -0.6 + (i % 2) * 0.5]} {...d} rotY={0.4} expr="worried" bob={i} look={f >= jesus ? 0.6 : Math.sin(f / 10 + i) * 0.4} scale={0.9} />
+            <Char key={i} position={[v ? -1.3 + i * 0.6 : -3.4 + i * 0.75, 0, (v ? -1.6 : -0.6) + (i % 2) * 0.5]} {...d} rotY={v ? 0 : 0.4} expr="worried" bob={i} look={f >= jesus ? 0.6 : Math.sin(f / 10 + i) * 0.4} scale={0.9} />
           ))}
-          {f >= jesus - 4 && <group scale={interpolate(f, [jesus - 4, jesus + 8], [0.6, 1], {extrapolateRight: 'clamp'})}><Char position={[1.0, 0, 0]} {...JESUS} expr="smile" glow={1} gesture="open" gestureT={prog(f, jesus + 8, jesus + 18)} /></group>}
+          {f >= jesus - 4 && <group scale={interpolate(f, [jesus - 4, jesus + 8], [0.6, 1], {extrapolateRight: 'clamp'})}><Char position={[v ? 0.2 : 1.0, 0, v ? 0.6 : 0]} {...JESUS} expr="smile" glow={1} gesture="open" gestureT={prog(f, jesus + 8, jesus + 18)} /></group>}
         </>
       );
     }}</At>
   ), vignette: 0.55},
 
   // "They freeze. They think He's a ghost. He says, 'Look at my hands and my feet. Touch me.'"
-  {s: cut('they freeze'), e: cut("a ghost doesn't"), scene: (L) => (
+  {s: cut('they freeze'), e: cut("a ghost doesn't"), scene: (L, v) => (
     <At from={0}>{(f) => {
       const ghost = L(w('ghost')), hands = L(w('hands'));
       return (
@@ -175,17 +177,17 @@ export const SHOTS3: Shot[] = [
           <pointLight position={[1, 3, 3]} intensity={10} color="#fff0d0" distance={10} />
           <Cam from={[-1.2, 1.9, 5.6]} to={[-0.6, 1.85, 4.8]} look={[0, 1.5, 0]} />
           {DISC.slice(0, 3).map((d, i) => (
-            <Char key={i} position={[-1.9 + i * 0.85, 0, 0.3 - i * 0.2]} {...d} rotY={0.5} expr="shock" blink={false} bob={i} />
+            <Char key={i} position={[sx(v, -1.9 + i * 0.85, 0.55), 0, 0.3 - i * 0.2]} {...d} rotY={0.5} expr="shock" blink={false} bob={i} />
           ))}
-          {f >= ghost - 2 && <ThoughtGhost position={[-1.2, 3.0, 0.6]} s={pop(f, ghost - 2) * 0.8} />}
-          <Char position={[1.4, 0, -0.2]} {...JESUS} rotY={-0.5} expr="smile" glow={0.7} gesture={f >= hands - 2 ? 'open' : 'none'} gestureT={prog(f, hands - 2, hands + 8)} />
+          {f >= ghost - 2 && <ThoughtGhost position={[v ? -0.5 : -1.2, 3.0, 0.6]} s={pop(f, ghost - 2) * 0.8} />}
+          <Char position={[v ? 0.6 : 1.4, 0, v ? -1.4 : -0.2]} {...JESUS} rotY={-0.5} expr="smile" glow={0.7} gesture={f >= hands - 2 ? 'open' : 'none'} gestureT={prog(f, hands - 2, hands + 8)} />
         </>
       );
     }}</At>
   ), vignette: 0.55},
 
   // "A ghost doesn't have flesh and bones. Then He asks a strange question."
-  {s: cut("a ghost doesn't"), e: cut('do you have'), scene: (L) => (
+  {s: cut("a ghost doesn't"), e: cut('do you have'), scene: (L, v) => (
     <At from={0}>{(f) => {
       const flesh = L(w('flesh')), q = L(w('question'));
       const reach = prog(f, 4, flesh);
@@ -208,7 +210,7 @@ export const SHOTS3: Shot[] = [
   )},
 
   // "'Do you have anything here to eat?' They hand Him a piece of grilled fish. And He eats it, right in front of them."
-  {s: cut('do you have'), e: cut("a ghost can't"), scene: (L) => (
+  {s: cut('do you have'), e: cut("a ghost can't"), scene: (L, v) => (
     <At from={0}>{(f) => {
       const fish = L(w('fish', 2)), eats = L(w('eats'));
       const hand = prog(f, fish - 12, fish + 4);
@@ -220,8 +222,8 @@ export const SHOTS3: Shot[] = [
           <Cam from={[0.3, 1.9, 5.0]} to={[0.1, 1.85, 4.3]} look={[0, 1.35, 0]} />
           <Table position={[0, 0, 0.3]} w={3.4} d={1.2} />
           <Char position={[0, 0, -0.5]} {...JESUS} expr="smile" glow={0.5} gesture={f >= eats ? 'hold' : 'open'} gestureT={1} />
-          <Char position={[-1.5, 0, -0.2]} {...DISC[0]} rotY={0.5} expr={f >= eats ? 'shock' : 'neutral'} blink={f < eats} />
-          <Char position={[1.5, 0, -0.2]} {...DISC[1]} rotY={-0.5} expr={f >= eats ? 'shock' : 'neutral'} gesture="hold" gestureT={hand} blink={f < eats} />
+          <Char position={[v ? -0.95 : -1.5, 0, -0.2]} {...DISC[0]} rotY={0.5} expr={f >= eats ? 'shock' : 'neutral'} blink={f < eats} />
+          <Char position={[v ? 0.95 : 1.5, 0, -0.2]} {...DISC[1]} rotY={-0.5} expr={f >= eats ? 'shock' : 'neutral'} gesture="hold" gestureT={hand} blink={f < eats} />
           <group position={[interpolate(hand, [0, 1], [1.1, 0.25]), 0, interpolate(hand, [0, 1], [0.4, 0.45])]}>
             <Plate position={[0, 0.98, 0]} scale={0.8} />
             {f >= fish && <Fish position={[0, 1.08, 0]} scale={0.6 * pop(f, fish)} bite={prog(f, eats + 4, eats + 30)} />}
@@ -232,7 +234,7 @@ export const SHOTS3: Shot[] = [
   )},
 
   // "A ghost can't eat. That's a real body. One you can touch."
-  {s: cut("a ghost can't"), e: cut("but here's"), scene: (L) => (
+  {s: cut("a ghost can't"), e: cut("but here's"), scene: (L, v) => (
     <At from={0}>{(f) => {
       const real = L(w('real body')), touch = L(w('touch', 2));
       const fall = prog(f, 4, real);
@@ -242,17 +244,17 @@ export const SHOTS3: Shot[] = [
           <ambientLight intensity={0.6} />
           <pointLight position={[0, 4, 3]} intensity={10} color="#e8f0ff" distance={10} />
           <Cam from={[0, 1.6, 6.2]} to={[0, 1.6, 5.6]} look={[0, 1.2, 0]} />
-          <Spirit position={[-1.2, 0.3, 0]} scale={1.5} harp={false} opacity={0.4} />
+          <Spirit position={[v ? -0.55 : -1.2, 0.3, 0]} scale={v ? 1.1 : 1.5} harp={false} opacity={0.4} />
           {/* fish drops straight through the ghost */}
-          <Fish position={[-1.2, 2.6 - fall * 2.4, 0.2]} scale={0.6} rot={[0, 0, fall * 3]} />
-          {f >= real - 2 && <Char position={[1.4, 0, 0]} {...JESUS} rotY={-0.3} expr="smile" glow={0.8} scale={pop(f, real - 2)} gesture={f >= touch ? 'point' : 'open'} />}
+          <Fish position={[v ? -0.55 : -1.2, 2.6 - fall * 2.4, 0.2]} scale={0.6} rot={[0, 0, fall * 3]} />
+          {f >= real - 2 && <Char position={[v ? 0.6 : 1.4, 0, v ? -0.8 : 0]} {...JESUS} rotY={-0.3} expr="smile" glow={0.8} scale={pop(f, real - 2)} gesture={f >= touch ? 'point' : 'open'} />}
         </>
       );
     }}</At>
   )},
 
   // "But here's what almost everyone misses. His hands still had the scars."
-  {s: cut("but here's"), e: cut('same jesus'), scene: (L) => (
+  {s: cut("but here's"), e: cut('same jesus'), scene: (L, v) => (
     <At from={0}>{(f) => {
       const scars = L(w('scars'));
       const sweep = prog(f, 0, scars);
@@ -271,21 +273,21 @@ export const SHOTS3: Shot[] = [
   )},
 
   // "Same Jesus. Same hands. Just never dying again."
-  {s: cut('same jesus'), e: cut('and paul'), scene: (L) => (
+  {s: cut('same jesus'), e: cut('and paul'), scene: (L, v) => (
     <At from={0}>{(f) => {
       const nev = L(w('never'));
       return (
         <Valley mood="dawn" sheep={false} river={false}>
           <Cam from={[0.3, 1.6, 4.8]} to={[0.2, 1.55, 4.2]} look={[0.4, 1.3, 0]} />
-          <Char position={[-0.6, 0, 0]} {...JESUS} expr="smile" glow={0.8} gesture="open" gestureT={prog(f, L(w('hands', 3)) - 2, L(w('hands', 3)) + 8)} />
-          <Hourglass position={[1.4, 1.0, 0.3]} scale={0.7} stop={prog(f, nev, nev + 14)} />
+          <Char position={[v ? -0.3 : -0.6, 0, v ? -0.6 : 0]} {...JESUS} expr="smile" glow={0.8} gesture="open" gestureT={prog(f, L(w('hands', 3)) - 2, L(w('hands', 3)) + 8)} />
+          <Hourglass position={[v ? 0.55 : 1.4, 1.0, v ? 0.9 : 0.3]} scale={0.7} stop={prog(f, nev, nev + 14)} />
         </Valley>
       );
     }}</At>
   ), vignette: 0.45},
 
   // "And Paul says your body will be like His. Real hands. A real face. Still you."
-  {s: cut('and paul'), e: cut('but no more'), scene: (L) => (
+  {s: cut('and paul'), e: cut('but no more'), scene: (L, v) => (
     <At from={0}>{(f) => {
       const paul = L(w('paul')), hands = L(w('hands', 4)), face = L(w('face')), still = L(w('still you'));
       return (
@@ -294,16 +296,16 @@ export const SHOTS3: Shot[] = [
           <Lights k={1} />
           <pointLight position={[0, 3, 3]} intensity={6} color="#ffe8c8" distance={9} />
           <Cam from={[0, 1.7, 5.4]} to={[0, 1.65, 4.8]} look={[-0.3, 1.5, 0]} />
-          <group position={[-2.0, 2.3, -0.5]} scale={pop(f, paul)}><LetterScroll scale={0.9} open={prog(f, paul, paul + 10)} /></group>
-          <Mirror position={[1.2, 0, -0.3]} shine={prog(f, face - 2, face + 8)} />
-          <Char position={[-0.4, 0, 0.4]} {...YOU} rotY={0.6} expr={f >= still ? 'smile' : 'neutral'} gesture={f >= hands - 2 ? 'armsUp' : 'none'} gestureT={prog(f, hands - 2, hands + 6) * (1 - prog(f, face, face + 8) * 0.6)} glow={f >= still ? 0.6 : 0} />
+          <group position={[v ? -0.5 : -2.0, v ? 3.0 : 2.3, -0.5]} scale={pop(f, paul) * (v ? 0.8 : 1)}><LetterScroll scale={0.9} open={prog(f, paul, paul + 10)} /></group>
+          <Mirror position={[v ? 0.65 : 1.2, 0, -0.3]} shine={prog(f, face - 2, face + 8)} />
+          <Char position={[v ? -0.35 : -0.4, 0, 0.4]} {...YOU} rotY={0.6} expr={f >= still ? 'smile' : 'neutral'} gesture={f >= hands - 2 ? 'armsUp' : 'none'} gestureT={prog(f, hands - 2, hands + 6) * (1 - prog(f, face, face + 8) * 0.6)} glow={f >= still ? 0.6 : 0} />
         </>
       );
     }}</At>
   )},
 
   // "But no more sickness. No more aging. No more pain. No more goodbyes at a hospital bed."
-  {s: cut('but no more'), e: cut("your body won't"), scene: (L) => (
+  {s: cut('but no more'), e: cut("your body won't"), scene: (L, v) => (
     <At from={0}>{(f) => {
       const items: [string, React.ReactNode][] = [['sickness', <Thermometer />], ['aging', <Cane />], ['pain', <Bandage />], ['goodbyes', <HospitalBed />]];
       return (
@@ -330,7 +332,7 @@ export const SHOTS3: Shot[] = [
   )},
 
   // "Your body won't be thrown away. It will be raised, and made new."
-  {s: cut("your body won't"), e: cut('so be honest'), scene: (L) => (
+  {s: cut("your body won't"), e: cut('so be honest'), scene: (L, v) => (
     <At from={0}>{(f) => {
       const thrown = L(w('thrown')), raised = L(w('raised'));
       return (
@@ -343,43 +345,45 @@ export const SHOTS3: Shot[] = [
   )},
 
   // "So be honest: do you think we'll recognize each other in heaven? Yes or no. Tell me below."
-  {s: cut('so be honest'), e: cut('and if someone'), scene: (L) => (
+  {s: cut('so be honest'), e: cut('and if someone'), scene: (L, v) => (
     <At from={0}>{(f) => {
       const rec = L(w('recognize')), yes = L(w('yes')), below = L(w('below'));
       const run = prog(f, rec - 10, rec + 30);
       return (
         <Valley mood="dawn" sheep={false} river={false}>
           <Cam from={[0, 1.9, 6.6]} to={[0, 1.85, 6.0]} look={[0, 1.7, 0]} />
-          <Char position={[interpolate(run, [0, 1], [-3.2, -0.6]), 0, 0]} {...YOU} rotY={Math.PI / 2 - 0.3} walk={run < 1 ? 1.4 : 0} expr="smile" glow={0.4} />
-          <Char position={[interpolate(run, [0, 1], [3.2, 0.6]), 0, 0]} robe="#c04a8a" hair="long" skin={P.skinC} tag="FRIEND" tagColor="#ffd2e8" rotY={-Math.PI / 2 + 0.3} walk={run < 1 ? 1.4 : 0} expr="smile" glow={0.4} />
+          <Char position={[interpolate(run, [0, 1], [v ? -1.7 : -3.2, v ? -0.72 : -0.75]), 0, 0]} {...YOU} rotY={Math.PI / 2 - 0.3} walk={run < 1 ? 1.4 : 0} expr="smile" glow={0.4} />
+          <Char position={[interpolate(run, [0, 1], [v ? 1.7 : 3.2, v ? 0.72 : 0.75]), 0, 0]} robe="#c04a8a" hair="long" skin={P.skinC} tag="FRIEND" tagColor="#ffd2e8" rotY={-Math.PI / 2 + 0.3} walk={run < 1 ? 1.4 : 0} expr="smile" glow={0.4} />
           {run >= 1 && f < yes && <QMark position={[0, 2.6, 0]} scale={pop(f, rec + 30) * 0.7} />}
-          <YesNo show={prog(f, yes - 2, yes + 14)} arrow={prog(f, below - 2, below + 6)} />
+          <group scale={v ? 0.62 : 1} position={[0, v ? 1.0 : 0, 0]}><YesNo show={prog(f, yes - 2, yes + 14)} arrow={prog(f, below - 2, below + 6)} /></group>
         </Valley>
       );
     }}</At>
   )},
 
   // "And if someone you love is fighting their body right now, send this to them."
-  {s: cut('and if someone'), e: VOICE3_SEC + 0.5, scene: (L) => (
+  {s: cut('and if someone'), e: VOICE3_SEC + 0.5, scene: (L, v) => (
     <At from={0}>{(f) => {
       const love = L(w('love')), send = L(w('send'));
       const fly = prog(f, send, send + 40);
       return (
         <Valley mood="night" sheep={false} river={false}>
           <Cam from={[-1.6, 1.8, 5.2]} to={[-1.1, 1.9, 4.8]} look={[0.6, 1.4, -2.5]} />
-          <Char position={[-1.6, 0, 1.2]} {...YOU} rotY={0.7} expr="smile" gesture="hold" gestureT={1} />
-          <Phone position={[-1.25, 1.12, 1.62]} rot={[-0.5, 0.7, 0]} scale={0.6} />
-          {f >= love - 2 && <Heart position={[-1.6, 2.7, 1.2]} scale={0.3 * pop(f, love - 2)} />}
-          <House position={[3.4, 0, -6]} rotY={-0.4} door={0.2 + fly * 0.8} />
-          {f >= send && fly < 1 && <PaperPlane position={[interpolate(fly, [0, 1], [-1.2, 3.2]), 1.3 + Math.sin(fly * Math.PI) * 1.6, interpolate(fly, [0, 1], [1.6, -4.8])]} rot={[0, 0.9, -0.2]} scale={0.6} />}
-          {fly >= 1 && <Glow position={[3.4, 1.4, -4.8]} size={3} color="#ffd27a" opacity={0.7} />}
+          <Char position={[v ? -0.6 : -1.6, 0, 1.2]} {...YOU} rotY={0.7} expr="smile" gesture="hold" gestureT={1} />
+          <Phone position={[v ? -0.25 : -1.25, 1.12, 1.62]} rot={[-0.5, 0.7, 0]} scale={0.6} />
+          {f >= love - 2 && <Heart position={[v ? -0.6 : -1.6, 2.7, 1.2]} scale={0.3 * pop(f, love - 2)} />}
+          <House position={[v ? 1.2 : 3.4, 0, -6]} rotY={-0.4} door={0.2 + fly * 0.8} />
+          {f >= send && fly < 1 && <PaperPlane position={[interpolate(fly, [0, 1], [v ? -0.2 : -1.2, v ? 1.2 : 3.2]), 1.3 + Math.sin(fly * Math.PI) * 1.6, interpolate(fly, [0, 1], [1.6, -4.8])]} rot={[0, 0.9, -0.2]} scale={0.6} />}
+          {fly >= 1 && <Glow position={[v ? 1.2 : 3.4, 1.4, -4.8]} size={3} color="#ffd27a" opacity={0.7} />}
         </Valley>
       );
     }}</At>
   ), vignette: 0.5},
 ];
 
-export const Video3: React.FC = () => (
+export const Video3V: React.FC = () => <Video3 vertical />;
+
+export const Video3: React.FC<{vertical?: boolean}> = ({vertical = false}) => (
   <AbsoluteFill style={{background: '#000'}}>
     {SHOTS3.map((sh, i) => {
       const from = Math.round(sh.s * FPS3);
@@ -387,7 +391,7 @@ export const Video3: React.FC = () => (
       const L = (t: number) => Math.round(t * FPS3) - from;
       return (
         <Sequence key={i} from={from} durationInFrames={Math.max(1, to - from)} name={`scene ${i + 1}`}>
-          <AbsoluteFill><Canvas><ShotDur.Provider value={Math.max(1, to - from)}>{sh.scene(L)}</ShotDur.Provider></Canvas></AbsoluteFill>
+          <AbsoluteFill><Canvas v={vertical}><ShotDur.Provider value={Math.max(1, to - from)}>{sh.scene(L, vertical)}</ShotDur.Provider></Canvas></AbsoluteFill>
           <Grade vignette={sh.vignette ?? 0.4} />
         </Sequence>
       );
