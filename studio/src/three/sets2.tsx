@@ -304,3 +304,179 @@ export const Courtroom: React.FC<{slam?: number}> = ({slam = 0}) => {
     </>
   );
 };
+
+// =====================================================================
+// Sets made only for video 2 (no reuse of video 1 environments)
+// =====================================================================
+
+/** Midnight-teal void with a glossy grid floor — this video's own "idea space". */
+export const Void2: React.FC<{children?: React.ReactNode; accent?: string; floorY?: number}> = ({children, accent = '#3fe0d0', floorY = -1.6}) => {
+  const frame = useCurrentFrame();
+  const r = rng(17);
+  const motes = useMemo(() => Array.from({length: 60}, () => [r() * 12 - 6, r() * 6, -r() * 8, r() * 6.28]), []);
+  return (
+    <>
+      <color attach="background" args={['#04121e']} />
+      <fog attach="fog" args={['#04121e', 8, 26]} />
+      <ambientLight intensity={0.55} color="#b8e8ff" />
+      <pointLight position={[0, 5, 4]} intensity={10} color="#e8f8ff" distance={14} />
+      <pointLight position={[-3, 1.5, -2]} intensity={6} color={accent} distance={8} />
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, floorY, 0]}><planeGeometry args={[60, 60]} /><meshStandardMaterial color="#062636" metalness={0.5} roughness={0.35} /></mesh>
+      <gridHelper args={[60, 60, '#1e6a7a', '#0e3a4a']} position={[0, floorY + 0.01, 0]} />
+      <Glow position={[0, 1, -10]} size={18} color="#1a6a8a" opacity={0.35} />
+      {motes.map(([x, y, z, ph], i) => (
+        <mesh key={i} position={[x + Math.sin(frame / 30 + ph) * 0.2, ((y + frame * 0.006) % 6) - 1.5, z]}><sphereGeometry args={[0.025, 6, 6]} /><meshBasicMaterial color="#9ff6ff" toneMapped={false} /></mesh>
+      ))}
+      {children}
+    </>
+  );
+};
+
+/** Two glowing liquids pouring into one glass and blending. */
+export const BlendGlass: React.FC<{t: number}> = ({t}) => {
+  const level = 0.15 + Math.min(1, t) * 1.15;
+  const mix = new THREE.Color('#3fe0d0').lerp(new THREE.Color('#ff4a5a'), 0.5).lerp(new THREE.Color('#a04ae0'), Math.min(1, t * 1.4));
+  const stream = (x: number, color: string, tilt: number) => (
+    <group position={[x, 2.25, 0]} rotation={[0, 0, tilt]}>
+      <mesh position={[0, 0.35, 0]}><cylinderGeometry args={[0.28, 0.22, 0.7, 20]} /><meshStandardMaterial color="#d8f0ff" transparent opacity={0.35} /></mesh>
+      <mesh position={[0, -0.9 + 0.5, 0]}><cylinderGeometry args={[0.05, 0.05, 1.8, 10]} /><meshBasicMaterial color={color} toneMapped={false} /></mesh>
+      <Glow position={[0, -0.6, 0]} size={1.4} color={color} opacity={0.6} />
+    </group>
+  );
+  return (
+    <group>
+      {/* table */}
+      <mesh position={[0, -0.05, 0]}><cylinderGeometry args={[2.2, 2.2, 0.1, 40]} /><meshStandardMaterial color="#1a2a3a" metalness={0.4} roughness={0.4} /></mesh>
+      {/* glass */}
+      <mesh position={[0, 0.8, 0]}><cylinderGeometry args={[0.55, 0.45, 1.6, 32, 1, true]} /><meshStandardMaterial color="#e8f8ff" transparent opacity={0.25} side={THREE.DoubleSide} /></mesh>
+      <mesh position={[0, 0.05 + level / 2, 0]}><cylinderGeometry args={[0.52 - level * 0.02, 0.44, level, 32]} /><meshBasicMaterial color={mix} toneMapped={false} transparent opacity={0.9} /></mesh>
+      <Glow position={[0, 0.6, 0.2]} size={2.6} color={mix.getStyle()} opacity={0.5} />
+      {stream(-0.75, '#3fe0d0', -0.55)}
+      {stream(0.75, '#ff4a5a', 0.55)}
+      <TextPlane lines={[{text: 'KNOWING', color: '#04201e', size: 64}]} w={1.15} h={0.28} position={[-0.85, 3.45, 0]} bg={{color: '#3fe0d0', radius: 40}} />
+      <TextPlane lines={[{text: 'CAUSING', color: '#2a0000', size: 64}]} w={1.15} h={0.28} position={[0.85, 3.45, 0]} bg={{color: '#ff6a5a', radius: 40}} />
+    </group>
+  );
+};
+
+/** Farmyard at golden hour: house, fence, well. */
+export const Farmyard: React.FC<{children?: React.ReactNode}> = ({children}) => (
+  <>
+    <House position={[-1.2, 0, -3.2]} rotY={0.25} />
+    {Array.from({length: 9}, (_, i) => (
+      <group key={i} position={[1.2 + i * 0.7, 0, -1.2 - i * 0.25]}>
+        <mesh position={[0, 0.45, 0]}><boxGeometry args={[0.1, 0.9, 0.1]} /><meshStandardMaterial color="#8a5a32" /></mesh>
+        {i < 8 && <mesh position={[0.35, 0.6, -0.12]} rotation={[0, 0.34, 0]}><boxGeometry args={[0.75, 0.07, 0.05]} /><meshStandardMaterial color="#a8703a" /></mesh>}
+        {i < 8 && <mesh position={[0.35, 0.3, -0.12]} rotation={[0, 0.34, 0]}><boxGeometry args={[0.75, 0.07, 0.05]} /><meshStandardMaterial color="#a8703a" /></mesh>}
+      </group>
+    ))}
+    <group position={[2.4, 0, -4.2]}>
+      <mesh position={[0, 0.35, 0]}><cylinderGeometry args={[0.45, 0.5, 0.7, 16]} /><meshStandardMaterial color="#9a9088" flatShading /></mesh>
+      {[-0.4, 0.4].map((x) => <mesh key={x} position={[x, 1.0, 0]}><boxGeometry args={[0.06, 1.0, 0.06]} /><meshStandardMaterial color="#6b4426" /></mesh>)}
+      <mesh position={[0, 1.55, 0]} rotation={[0, 0, 0]} scale={[0.6, 0.3, 0.45]}><cylinderGeometry args={[1, 1, 1.9, 3]} /><meshStandardMaterial color="#a8442a" flatShading /></mesh>
+    </group>
+    {children}
+  </>
+);
+
+/** Warm nursery interior: wall with window, cradle. */
+export const Nursery: React.FC<{children?: React.ReactNode}> = ({children}) => {
+  const frame = useCurrentFrame();
+  return (
+    <>
+      <color attach="background" args={['#2a160c']} />
+      <ambientLight intensity={0.55} color="#ffd8b0" />
+      <pointLight position={[1.5, 2.6, 2]} intensity={9} color="#ffcf90" distance={9} />
+      <mesh position={[0, 2, -1.6]}><planeGeometry args={[10, 5]} /><meshStandardMaterial color="#c9824a" /></mesh>
+      <mesh position={[0, 0, 0]} rotation={[-Math.PI / 2, 0, 0]}><planeGeometry args={[10, 10]} /><meshStandardMaterial color="#7a4a26" /></mesh>
+      {/* window with dawn sky */}
+      <group position={[-1.2, 2.3, -1.55]}>
+        <mesh><planeGeometry args={[1.3, 1.5]} /><meshBasicMaterial color="#ffc890" /></mesh>
+        <mesh position={[0, 0, 0.02]}><boxGeometry args={[1.4, 0.06, 0.04]} /><meshStandardMaterial color="#5a3018" /></mesh>
+        <mesh position={[0, 0, 0.02]}><boxGeometry args={[0.06, 1.6, 0.04]} /><meshStandardMaterial color="#5a3018" /></mesh>
+        <Glow position={[0, 0, 0.1]} size={3} color="#ffd8a0" opacity={0.4} />
+      </group>
+      {/* cradle */}
+      <group position={[1.4, 0, -0.6]} rotation={[0, 0, Math.sin(frame / 18) * 0.06]}>
+        <mesh position={[0, 0.45, 0]} scale={[1, 0.6, 0.65]}><sphereGeometry args={[0.55, 20, 12, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2]} /><meshStandardMaterial color="#e8c08a" side={THREE.DoubleSide} /></mesh>
+        <mesh position={[0, 0.12, 0]}><torusGeometry args={[0.45, 0.04, 8, 24, Math.PI]} /><meshStandardMaterial color="#8a5a32" /></mesh>
+      </group>
+      {children}
+    </>
+  );
+};
+
+/** Clouds parting over a hill, light pouring down. */
+export const CloudsPart: React.FC<{t: number}> = ({t}) => {
+  const r = rng(5);
+  const puffs = useMemo(() => Array.from({length: 14}, () => [r() * 4 + 1, r() * 1.5, r() * 1.2 + 0.8]), []);
+  const open = -0.4 + t * 3.6;
+  return (
+    <group position={[0, 5.2, -4]}>
+      {puffs.map(([x, y, s], i) => (
+        <mesh key={i} position={[(i % 2 ? 1 : -1) * (x * 0.55 + open), y, (i % 3) * 0.4]} scale={[s * 1.3, s * 0.8, s * 0.8]}>
+          <sphereGeometry args={[1, 16, 12]} />
+          <meshStandardMaterial color="#fff0f6" emissive="#ffd8e8" emissiveIntensity={0.3} />
+        </mesh>
+      ))}
+      <Glow position={[0, 1, -2]} size={10 * (0.4 + t)} color="#fff2c8" opacity={0.7} />
+    </group>
+  );
+};
+
+/** Night bridge with lanterns over the river. */
+export const Bridge: React.FC = () => (
+  <group>
+    <mesh position={[0, 0.25, 0]} rotation={[0, 0, 0]}><boxGeometry args={[1.6, 0.12, 8]} /><meshStandardMaterial color="#8a5a32" /></mesh>
+    {[-0.75, 0.75].map((x) => (
+      <group key={x}>
+        <mesh position={[x, 0.75, 0]}><boxGeometry args={[0.06, 0.06, 8]} /><meshStandardMaterial color="#6b4426" /></mesh>
+        {[-3.5, -1.5, 0.5, 2.5].map((z) => (
+          <group key={z} position={[x, 0, z]}>
+            <mesh position={[0, 0.5, 0]}><boxGeometry args={[0.08, 0.6, 0.08]} /><meshStandardMaterial color="#6b4426" /></mesh>
+            {z % 2 === 0 || z === -1.5 ? (
+              <>
+                <mesh position={[0, 1.05, 0]}><boxGeometry args={[0.14, 0.18, 0.14]} /><meshBasicMaterial color="#ffcf7a" toneMapped={false} /></mesh>
+                <Glow position={[0, 1.05, 0]} size={0.9} color="#ffb860" opacity={0.8} />
+              </>
+            ) : null}
+          </group>
+        ))}
+      </group>
+    ))}
+    <mesh position={[0, 0.02, 0]} rotation={[-Math.PI / 2, 0, 0]}><planeGeometry args={[30, 3.2]} /><meshStandardMaterial color="#1a4aa0" emissive="#0a2a70" emissiveIntensity={0.4} /></mesh>
+  </group>
+);
+
+/** Open birdcage with a small bird that can fly out and back. */
+export const Birdcage: React.FC<{position?: number[]; door?: number}> = ({position = [0, 0, 0], door = 1}) => (
+  <group position={position as any}>
+    {Array.from({length: 14}, (_, i) => {
+      const a = (i / 14) * Math.PI * 2;
+      if (door > 0.5 && (i === 0 || i === 1)) return null;
+      return <mesh key={i} position={[Math.sin(a) * 0.45, 0.6, Math.cos(a) * 0.45]}><cylinderGeometry args={[0.012, 0.012, 1.2, 6]} /><meshStandardMaterial color="#e8c060" metalness={0.6} roughness={0.3} /></mesh>;
+    })}
+    <mesh position={[0, 1.2, 0]}><sphereGeometry args={[0.46, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2]} /><meshStandardMaterial color="#e8c060" metalness={0.6} roughness={0.3} wireframe /></mesh>
+    <mesh position={[0, 0, 0]}><cylinderGeometry args={[0.5, 0.5, 0.06, 24]} /><meshStandardMaterial color="#c8a040" metalness={0.6} roughness={0.3} /></mesh>
+    <mesh position={[0, 0.5, 0]}><cylinderGeometry args={[0.012, 0.012, 0.8, 6]} /><meshStandardMaterial color="#8a5a32" /></mesh>
+    {door > 0 && <mesh position={[0.18, 0.6, 0.48]} rotation={[0, -door * 1.4, 0]}><planeGeometry args={[0.3, 0.9]} /><meshStandardMaterial color="#e8c060" wireframe side={THREE.DoubleSide} /></mesh>}
+  </group>
+);
+
+export const Bird: React.FC<{position: number[]; flap?: boolean; color?: string}> = ({position, flap = true, color = '#ffd23a'}) => {
+  const frame = useCurrentFrame();
+  const wing = flap ? Math.sin(frame * 0.9) * 0.9 : 0.1;
+  return (
+    <group position={position as any}>
+      <mesh scale={[1, 0.85, 1.3]}><sphereGeometry args={[0.13, 14, 10]} /><meshStandardMaterial color={color} emissive={color} emissiveIntensity={0.35} /></mesh>
+      <mesh position={[0, 0.1, 0.13]}><sphereGeometry args={[0.08, 12, 10]} /><meshStandardMaterial color={color} emissive={color} emissiveIntensity={0.35} /></mesh>
+      <mesh position={[0, 0.09, 0.23]} rotation={[Math.PI / 2, 0, 0]}><coneGeometry args={[0.03, 0.08, 8]} /><meshStandardMaterial color="#ff8a2a" /></mesh>
+      <mesh position={[0.03, 0.13, 0.19]}><sphereGeometry args={[0.015, 6, 6]} /><meshBasicMaterial color="#111" /></mesh>
+      <mesh position={[-0.03, 0.13, 0.19]}><sphereGeometry args={[0.015, 6, 6]} /><meshBasicMaterial color="#111" /></mesh>
+      {[-1, 1].map((s) => (
+        <mesh key={s} position={[s * 0.1, 0.02, 0]} rotation={[0, 0, s * wing]}><boxGeometry args={[0.22, 0.02, 0.14]} /><meshStandardMaterial color="#ffb020" /></mesh>
+      ))}
+      <Glow size={0.6} color={color} opacity={0.4} />
+    </group>
+  );
+};
