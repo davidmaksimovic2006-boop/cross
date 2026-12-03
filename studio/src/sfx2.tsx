@@ -13,7 +13,7 @@ export const events2 = (): Ev[] => [
   ['riser', w('so why would') - 1.0, 0.048],
   ['whoosh', w('so why would') - 0.2, 0.06],
   ['pop', w('create'), 0.072],
-  ['whoosh', w('he knew') - 0.2, 0.048],
+  ['whoosh', w('walk away') - 0.2, 0.048],
   ['pop', w('him'), 0.084],
   ['whoosh', w('for many people') - 0.2, 0.06],
   ['thud', w('ends'), 0.12],

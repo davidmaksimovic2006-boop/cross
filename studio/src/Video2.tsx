@@ -60,7 +60,7 @@ export const SHOTS2: Shot[] = [
   ), vignette: 0.55},
 
   // 2 "So why would He create people" — light descends and people appear before the glowing house at dawn
-  {s: w('so why would'), e: w('he knew'), scene: (L) => (
+  {s: w('so why would'), e: w('walk away'), scene: (L) => (
     <Valley mood="dawn" sheep={false}>
       <Cam from={[0, 2.2, 9]} to={[0, 2.0, 7.6]} look={[0, 1.2, -1]} />
       <House position={[0, 0, -3.5]} />
@@ -70,7 +70,7 @@ export const SHOTS2: Shot[] = [
   )},
 
   // 3 "He knew would walk away from Him?" — one turns and walks away from the house, looks back; "?"
-  {s: w('he knew'), e: w('for many people'), scene: (L) => (
+  {s: w('walk away'), e: w('for many people'), scene: (L) => (
     <At from={0}>{(f) => (
       <Valley mood="dusk" sheep={false}>
         <Cam from={[1.6, 1.7, 3.2]} to={[2.2, 1.9, 4.6]} look={[0, 1.2, -1.5]} />
