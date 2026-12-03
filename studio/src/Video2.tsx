@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import words from '../data/words2.json';
 import {Cam, Char, P, QMark, Glow, prog, ShotDur, TextPlane} from './three/kit';
 import {Valley, Stage, Study, DataSpace, Village, Eden} from './three/sets';
-import {GlowPaths, SkyBeam, House, Dominoes, EyeIcon, PushIcon, Fork, Heart, Blueprint, Crowd, Courtroom, Void2, BlendGlass, Farmyard, Nursery, CloudsPart, Bridge, Birdcage, Bird} from './three/sets2';
+import {GlowPaths, SkyBeam, House, Dominoes, EyeIcon, PushIcon, Fork, Heart, Blueprint, Crowd, Courtroom, Cliff, Void2, BlendGlass, Farmyard, Nursery, CloudsPart, Bridge, Birdcage, Bird} from './three/sets2';
 import {Verse, Tag} from './ui/Overlays';
 import {Grade} from './ui/Grade';
 import {SFX2} from './sfx2';
@@ -95,29 +95,29 @@ export const SHOTS2: Shot[] = [
     }}</At>
   ), overlay: (L) => <Tag at={L(w('ends'))} text="CASE CLOSED?" top={150} bg="#ffd27a" color="#2a1000" />, vignette: 0.6},
 
-  // 5 "because creating someone you know will reject you" — a line of dominoes already falling toward a person
+  // 5 "because creating someone you know will reject you" — a beam sets YOU down at the start of a path that runs to a broken cliff edge
   {s: w('because creating'), e: w('sounds like'), scene: () => (
     <At from={0}>{(f) => (
-      <Void2 floorY={0}>
-        <Cam from={[2.4, 2.2, 6.2]} to={[1.8, 1.9, 5.0]} look={[0, 0.8, 0]} />
-        <group position={[0, 0, -0.6]}><Dominoes t={prog(f, 2, 120)} /></group>
-        <Char position={[0, 0, 1.1]} {...YOU} rotY={0.25} expr="worried" look={-0.5} sweat />
-      </Void2>
+      <>
+        <Cam from={[0, 3.4, 8.2]} to={[0, 3.0, 7.0]} look={[0, -0.4, -5]} orbit={0.1} />
+        <Cliff />
+        <SkyBeam position={[0, 0, 3.6]} radius={0.7} opacity={0.18 * (1 - prog(f, 30, 60))} />
+        <Char position={[0, interpolate(f, [0, 24], [1.6, 0], {extrapolateRight: 'clamp'}), interpolate(f, [24, 110], [3.6, 1.2], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'})]} {...YOU} rotY={Math.PI} walk={f > 24 ? 1 : 0} expr="neutral" />
+      </>
     )}</At>
   )},
 
-  // 6 "sounds like setting them up to lose." — the last domino reaches him; RIGGED?
-  {s: w('sounds like'), e: w('but the question'), scene: (L) => (
+  // 6 "sounds like setting them up to lose." — at the very edge, looking down into the drop
+  {s: w('sounds like'), e: w('but the question'), scene: () => (
     <At from={0}>{(f) => (
-      <Void2 floorY={0}>
-        <Cam from={[0.2, 1.4, 5.6]} to={[0.2, 1.3, 4.6]} look={[0, 0.9, 0]} />
-        <group position={[0, 0, -0.6]} rotation={[0, Math.PI, 0]}><Dominoes n={6} t={0.6 + prog(f, 0, 30) * 0.4} /></group>
-        <Char position={[0, 0, 0.2]} {...YOU} expr={f > 24 ? 'shock' : 'worried'} fall={prog(f, L(w('lose')) - 6, L(w('lose')) + 6) * 0.6} />
-      </Void2>
+      <>
+        <Cam from={[7.4, 2.0, -2.8]} to={[6.6, 1.9, -3.0]} look={[0, 0.45, -3.0]} orbit={0.05} />
+        <Cliff />
+        <Char position={[0, 0, -2.15]} {...YOU} rotY={Math.PI / 2 + 0.6} expr={f > 20 ? 'shock' : 'worried'} sweat look={f > 20 ? 0.9 : 0.3} headTilt={0.15} gesture="shrug" gestureT={prog(f, 10, 20)} />
+      </>
     )}</At>
-  ), overlay: (L) => <Tag at={L(w('setting')) - 2} text="RIGGED?" top={140} bg="#ff6a5a" color="#2a0000" />},
+  ), overlay: (L) => <Tag at={L(w('setting')) - 2} text="SET UP TO FAIL?" top={600} bg="#ff6a5a" color="#2a0000" />},
 
-  // ===== THE TURN =====
   // 7 "But the question blends two very different things:" — two glowing liquids pour into one glass and mix
   {s: w('but the question'), e: w('knowing a choice'), scene: () => (
     <At from={0}>{(f) => (
@@ -261,17 +261,17 @@ export const SHOTS2: Shot[] = [
     )}</At>
   )},
 
-  // 20 "the whole story of who his son would become." — he runs home; the father runs out; embrace
+  // 20 "the whole story of who his son would become." — he comes home; the father runs out with open arms; the son bows his head
   {s: w('the whole story'), e: w('god does the same'), scene: () => (
     <At from={0}>{(f) => {
-      const meet = 55;
+      const meet = 50;
       return (
-        <Valley mood="sunset" sheep={false}>
-          <Cam from={[2.6, 1.8, 4.6]} to={[1.6, 1.6, 3.4]} look={[0, 1.2, 0]} />
-          <House position={[-2.2, 0, -3.5]} door={1} />
-          <Char position={[interpolate(f, [0, meet], [-1.6, -0.32], {extrapolateRight: 'clamp'}), 0, 0]} {...FATHER} rotY={Math.PI / 2} walk={f < meet ? 1.6 : 0} expr="smile" gesture={f >= meet ? 'open' : 'none'} glow={f >= meet ? 0.8 : 0} />
-          <Char position={[interpolate(f, [0, meet], [1.8, 0.32], {extrapolateRight: 'clamp'}), 0, 0]} {...SON} rotY={-Math.PI / 2} walk={f < meet ? 1.6 : 0} expr="smile" gesture={f >= meet ? 'open' : 'none'} />
-          {f >= meet && <Heart position={[0, 2.7, 0]} scale={0.35 * prog(f, meet, meet + 8)} />}
+        <Valley mood="sunset" sheep={false} trees={false}>
+          <Cam from={[0.4, 2.0, 6.6]} to={[0.2, 1.9, 5.6]} look={[0, 1.2, 0]} />
+          <Farmyard />
+          <Char position={[interpolate(f, [0, meet], [-1.8, -0.6], {extrapolateRight: 'clamp'}), 0, 0]} {...FATHER} rotY={0.9} walk={f < meet ? 1.6 : 0} expr="smile" gesture={f >= meet ? 'open' : 'none'} gestureT={prog(f, meet, meet + 8)} glow={f >= meet ? 0.7 : 0} />
+          <Char position={[interpolate(f, [0, meet], [1.9, 0.6], {extrapolateRight: 'clamp'}), 0, 0]} {...SON} rotY={-0.9} walk={f < meet ? 1.2 : 0} expr={f >= meet ? 'sad' : 'neutral'} headTilt={f >= meet ? 0.25 : 0} gesture={f >= meet ? 'hold' : 'none'} />
+          {f >= meet && <Heart position={[0, 2.9, 0]} scale={0.3 * prog(f, meet + 4, meet + 12)} />}
         </Valley>
       );
     }}</At>

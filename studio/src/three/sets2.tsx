@@ -480,3 +480,38 @@ export const Bird: React.FC<{position: number[]; flap?: boolean; color?: string}
     </group>
   );
 };
+
+/** Cliff: a path on a rock plateau that runs straight to a broken edge over a deep drop. */
+export const Cliff: React.FC = () => (
+  <>
+    <Sky2 />
+    <fog attach="fog" args={['#f0b080', 25, 90]} />
+    <hemisphereLight args={['#ffd8b0', '#3a2010', 0.7]} />
+    <directionalLight position={[4, 8, 4]} intensity={1.6} color="#ffd0a0" />
+    {/* near plateau */}
+    <mesh position={[0, -2.5, 1.5]}><boxGeometry args={[8, 5, 8]} /><meshStandardMaterial color="#9a6a42" flatShading /></mesh>
+    <mesh position={[0, 0.01, 1.5]} rotation={[-Math.PI / 2, 0, 0]}><planeGeometry args={[8, 8]} /><meshStandardMaterial color="#5e9a2a" /></mesh>
+    <mesh position={[0, 0.02, 1.8]} rotation={[-Math.PI / 2, 0, 0]}><planeGeometry args={[0.9, 7.4]} /><meshStandardMaterial color="#d8b07a" /></mesh>
+    {/* broken bridge planks hanging over the edge */}
+    {[0, 1, 2].map((i) => (
+      <mesh key={i} position={[0, -0.05 - i * 0.12, -2.7 - i * 0.45]} rotation={[0.25 + i * 0.25, 0, (i - 1) * 0.12]}><boxGeometry args={[0.9, 0.08, 0.4]} /><meshStandardMaterial color="#8a5a32" /></mesh>
+    ))}
+    {/* far plateau, unreachable */}
+    <mesh position={[0, -2.5, -14.5]}><boxGeometry args={[10, 5, 8]} /><meshStandardMaterial color="#9a6a42" flatShading /></mesh>
+    <mesh position={[0, 0.01, -14]} rotation={[-Math.PI / 2, 0, 0]}><planeGeometry args={[10, 8]} /><meshStandardMaterial color="#5e9a2a" /></mesh>
+    <mesh position={[0, 0.02, -11]} rotation={[-Math.PI / 2, 0, 0]}><planeGeometry args={[0.9, 2]} /><meshStandardMaterial color="#d8b07a" /></mesh>
+    {/* the drop */}
+    <mesh position={[0, -8, -6.5]} rotation={[-Math.PI / 2, 0, 0]}><planeGeometry args={[40, 8]} /><meshBasicMaterial color="#140806" fog={false} /></mesh>
+    <mesh position={[0, -5, -2.52]}><planeGeometry args={[8, 10]} /><meshStandardMaterial color="#6a4228" /></mesh>
+  </>
+);
+
+const Sky2: React.FC = () => {
+  const mat = useMemo(() => new THREE.ShaderMaterial({
+    side: THREE.BackSide, depthWrite: false,
+    uniforms: {top: {value: new THREE.Color('#4a5ad8')}, bottom: {value: new THREE.Color('#ff9a5a')}},
+    vertexShader: 'varying vec3 vP; void main(){ vP = normalize(position); gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.0);}',
+    fragmentShader: 'uniform vec3 top; uniform vec3 bottom; varying vec3 vP; void main(){ float h = clamp(vP.y*1.6+0.25,0.0,1.0); gl_FragColor = vec4(mix(bottom, top, h),1.0); }',
+  }), []);
+  return <mesh material={mat}><sphereGeometry args={[150, 32, 16]} /></mesh>;
+};
